@@ -193,12 +193,16 @@ def compute_counts_from_cells(cells: List[Dict[str, Any]]) -> Dict[str, int]:
         if not cell.get("in_roi", 1):
             continue
         labels = set(cell.get("labels", []))
+        is_abnormal = any(lbl in ABNORMAL_TRAIT_IDS for lbl in labels)
         for lbl in labels:
-            if lbl in counts and lbl != "abnormal_cells":
+            if lbl in counts and lbl not in ("normal", "abnormal_cells"):
                 counts[lbl] += 1
-        # Count each unique abnormal cell ONCE in Abnormal Cells (1 cell = 1 count)
-        if any(lbl in ABNORMAL_TRAIT_IDS for lbl in labels):
+        # Strict 1 cell = 1 count: every in-ROI RBC is EITHER Abnormal OR Normal (Red Blood Cells)
+        # so Red Blood Cells + Abnormal Cells ALWAYS equals Total RBCs in Field!
+        if is_abnormal:
             counts["abnormal_cells"] += 1
+        else:
+            counts["normal"] += 1
     return counts
 
 
@@ -425,6 +429,11 @@ def list_cells(field_id: int) -> List[Dict[str, Any]]:
 
 def update_cell_labels(cell_id: int, labels: List[str], is_verified: bool = True) -> Optional[Dict[str, Any]]:
     clean_labels = [l for l in dict.fromkeys(labels) if l in CATEGORY_IDS]
+    # Keep Normal and Abnormal mutually exclusive on a single cell
+    if any(l in ABNORMAL_TRAIT_IDS for l in clean_labels):
+        clean_labels = [l for l in clean_labels if l != "normal"]
+    elif not clean_labels:
+        clean_labels = ["normal", "size_normal"]
     with get_conn() as conn:
         row = conn.execute("SELECT field_id FROM cells WHERE id = ?", (cell_id,)).fetchone()
         if not row:

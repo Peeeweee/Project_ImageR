@@ -22,7 +22,20 @@ export const CellInspectModal: React.FC<Props> = ({
   const [selected, setSelected] = useState<string[]>(cell.labels);
 
   const toggle = (id: string) => {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSelected((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((x) => x !== id);
+      }
+      if (id === "normal") {
+        // Selecting Normal (Red Blood Cells) clears abnormal traits on this cell
+        return ["normal", ...(prev.includes("size_normal") ? ["size_normal"] : [])];
+      }
+      if (id !== "size_normal") {
+        // Selecting any abnormal trait automatically removes Normal so 1 cell = 1 count
+        return [...prev.filter((x) => x !== "normal"), id];
+      }
+      return [...prev, id];
+    });
   };
 
   return (

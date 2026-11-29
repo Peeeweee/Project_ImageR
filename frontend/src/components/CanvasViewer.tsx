@@ -428,11 +428,19 @@ export const CanvasViewer: React.FC<Props> = ({
   }, [tool, categories, onSetAddMarkerLabels]);
 
   const findNearestCell = (ix: number, iy: number): CellItem | null => {
-    const hitRadius = Math.max(10, 14 / zoom);
+    const hitRadius = tool === "add_marker" ? Math.max(14, 20 / zoom) : Math.max(10, 14 / zoom);
+    const img = imgRef.current;
     let nearest: CellItem | null = null;
     let bestDist = hitRadius;
     for (const c of cells) {
-      if (!cellMatches(c)) continue;
+      if (tool === "add_marker") {
+        // In Manual Label mode, snap to ANY existing in-ROI cell (even if hidden by a filter)
+        // so stamping an abnormal label relabels the cell instead of creating a duplicate!
+        const inside = img ? pointInGridRoiLocal(c, roi, img.naturalWidth, img.naturalHeight) : c.in_roi;
+        if (!inside) continue;
+      } else if (!cellMatches(c)) {
+        continue;
+      }
       const d = Math.hypot(c.cx - ix, c.cy - iy);
       if (d < bestDist) {
         bestDist = d;
