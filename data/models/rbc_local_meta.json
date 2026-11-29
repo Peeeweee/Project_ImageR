@@ -1,0 +1,21 @@
+{
+  "domain": "local_brightfield",
+  "sample_count": 1823,
+  "val_macro_f1": 0.5432,
+  "val_per_class_f1": {
+    "target_cell": 0.648,
+    "teardrop_cell": 0.486,
+    "pencil_shape": 0.582,
+    "broken": 0.482,
+    "spikey": 0.6,
+    "damaged": 0.461
+  },
+  "val_thresholds": {
+    "target_cell": 0.52,
+    "teardrop_cell": 0.5,
+    "pencil_shape": 0.44,
+    "broken": 0.4,
+    "spikey": 0.56,
+    "damaged": 0.46
+  }
+}
