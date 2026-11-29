@@ -1,0 +1,210 @@
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import cv2
+import numpy as np
+
+from ..config import CROPS_DIR, MODELS_DIR
+
+CNN_CLASSES = [
+    "target_cell",
+    "teardrop_cell",
+    "pencil_shape",
+    "broken",
+    "spikey",
+    "damaged",
+]
+WEIGHTS_PATH = MODELS_DIR / "rbc_multilabel_mobilenetv3.pt"
+LOCAL_META_PATH = MODELS_DIR / "rbc_local_meta.json"
+_CNN_MODEL = None
+
+
+def save_verified_crop(
+    img_bgr: np.ndarray,
+    bbox: List[float],
+    labels: List[str],
+    field_id: int,
+    cell_id: int,
+) -> Path:
+    """Save a 64x64 grayscale-normalized cell crop + multi-label JSON for 1-click GPU fine-tuning."""
+    h, w = img_bgr.shape[:2]
+    x1, y1, x2, y2 = [int(v) for v in bbox]
+    pad = max(4, int(max(x2 - x1, y2 - y1) * 0.25))
+    cx1, cy1 = max(0, x1 - pad), max(0, y1 - pad)
+    cx2, cy2 = min(w, x2 + pad), min(h, y2 + pad)
+
+    crop = img_bgr[cy1:cy2, cx1:cx2]
+    if crop.size == 0:
+        crop = np.zeros((64, 64, 3), dtype=np.uint8)
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    resized = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
+
+    stem = f"f{field_id}_c{cell_id}"
+    img_path = CROPS_DIR / f"{stem}.png"
+    meta_path = CROPS_DIR / f"{stem}.json"
+    cv2.imwrite(str(img_path), resized)
+    meta_path.write_text(json.dumps({"labels": labels, "field_id": field_id, "cell_id": cell_id}), encoding="utf-8")
+    return img_path
+
+
+def _load_cnn():
+    """Only load the local CNN if it was fine-tuned on the user's own unstained brightfield crops."""
+    global _CNN_MODEL
+    if _CNN_MODEL is not None:
+        return _CNN_MODEL
+    if not WEIGHTS_PATH.exists() or not LOCAL_META_PATH.exists():
+        return None
+    try:
+        meta = json.loads(LOCAL_META_PATH.read_text(encoding="utf-8"))
+        if meta.get("domain") != "local_brightfield":
+            return None
+        import timm
+        import torch
+
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        model = timm.create_model("mobilenetv3_large_100", pretrained=False, in_chans=1, num_classes=len(CNN_CLASSES))
+        state = torch.load(str(WEIGHTS_PATH), map_location=device, weights_only=True)
+        model.load_state_dict(state)
+        model.to(device).eval()
+        _CNN_MODEL = (model, device)
+        return _CNN_MODEL
+    except Exception:
+        return None
+
+
+def predict_crops_cnn(
+    gray_flat: np.ndarray,
+    cells: List[Dict[str, Any]],
+) -> Optional[List[Dict[str, float]]]:
+    """Run ultra-fast batched FP16 MobileNetV3 inference with 4x rotation/flip TTA."""
+    loaded = _load_cnn()
+    if loaded is None or not cells:
+        return None
+
+    import torch
+
+    model, device = loaded
+    h, w = gray_flat.shape
+    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(4, 4))
+    batch_imgs = []
+    for c in cells:
+        x1, y1, x2, y2 = [int(v) for v in c["bbox"]]
+        pad = max(5, int(max(x2 - x1, y2 - y1) * 0.30))
+        cx1, cy1 = max(0, x1 - pad), max(0, y1 - pad)
+        cx2, cy2 = min(w, x2 + pad), min(h, y2 + pad)
+        crop = gray_flat[cy1:cy2, cx1:cx2]
+        if crop.size == 0:
+            crop = np.zeros((64, 64), dtype=np.uint8)
+        resized = clahe.apply(cv2.resize(crop, (64, 64), interpolation=cv2.INTER_AREA)).astype(np.float32) / 255.0
+        batch_imgs.append(resized)
+
+    tensor = torch.from_numpy(np.stack(batch_imgs)[:, None, :, :]).to(device)
+    out: List[Dict[str, float]] = []
+    with torch.no_grad():
+        for i in range(0, len(tensor), 64):
+            xb = tensor[i : i + 64]
+            # 4x Test-Time Augmentation (orig, hflip, vflip, rot90) for higher precision
+            with torch.amp.autocast("cuda", enabled=(device == "cuda")):
+                p0 = torch.sigmoid(model(xb))
+                p1 = torch.sigmoid(model(torch.flip(xb, dims=[3])))
+                p2 = torch.sigmoid(model(torch.flip(xb, dims=[2])))
+                p3 = torch.sigmoid(model(torch.rot90(xb, k=1, dims=[2, 3])))
+                probs = ((p0 + p1 + p2 + p3) * 0.25).float().cpu().numpy()
+            for row in probs:
+                out.append({cls_name: float(row[j]) for j, cls_name in enumerate(CNN_CLASSES)})
+    return out
+
+
+def reset_local_model() -> Dict[str, Any]:
+    """Clear local fine-tuned CNN weights and fall back to clean brightfield physics."""
+    global _CNN_MODEL
+    _CNN_MODEL = None
+    LOCAL_META_PATH.unlink(missing_ok=True)
+    WEIGHTS_PATH.unlink(missing_ok=True)
+    return {"status": "reset", "message": "Local AI model reset to clean brightfield physics."}
+
+
+def finetune_on_verified_crops(epochs: int = 12, lr: float = 1e-3) -> Dict[str, Any]:
+    """Fast local RTX GPU fine-tuning on the user's verified crops in data/training_crops/."""
+    global _CNN_MODEL
+    import timm
+    import torch
+    import torch.nn as nn
+
+    meta_files = sorted(CROPS_DIR.glob("*.json"))
+    if len(meta_files) < 8:
+        return {
+            "status": "need_more_samples",
+            "sample_count": len(meta_files),
+            "message": "Verify at least 8 cells in the UI before fine-tuning the local CNN.",
+        }
+
+    xs, ys = [], []
+    for mf in meta_files:
+        ip = mf.with_suffix(".png")
+        if not ip.exists():
+            continue
+        img = cv2.imread(str(ip), cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            continue
+        meta = json.loads(mf.read_text(encoding="utf-8"))
+        lbls = set(meta.get("labels", []))
+        target = [1.0 if c in lbls else 0.0 for c in CNN_CLASSES]
+        xs.append(cv2.resize(img, (64, 64)).astype(np.float32) / 255.0)
+        ys.append(target)
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = timm.create_model("mobilenetv3_large_100", pretrained=True, in_chans=1, num_classes=len(CNN_CLASSES))
+    if WEIGHTS_PATH.exists():
+        try:
+            model.load_state_dict(torch.load(str(WEIGHTS_PATH), map_location=device, weights_only=True))
+        except Exception:
+            pass
+    model.to(device).train()
+
+    x_t = torch.from_numpy(np.stack(xs)[:, None, :, :]).to(device)
+    y_t = torch.from_numpy(np.array(ys, dtype=np.float32)).to(device)
+
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    # Class-balanced pos_weight prevents any single over-represented class from hijacking predictions
+    y_np = np.array(ys, dtype=np.float32)
+    pos_c = np.clip(y_np.sum(axis=0), 1.0, None)
+    neg_c = np.clip(len(y_np) - pos_c, 1.0, None)
+    pw = torch.tensor(np.clip(neg_c / pos_c, 0.5, 4.0), dtype=torch.float32, device=device)
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pw)
+
+    final_loss = 0.0
+    for _ in range(epochs):
+        perm = torch.randperm(len(x_t), device=device)
+        for i in range(0, len(x_t), 32):
+            idx = perm[i : i + 32]
+            xb = x_t[idx]
+            # Lightweight random flip augmentation
+            if torch.rand(1).item() > 0.5:
+                xb = torch.flip(xb, dims=[3])
+            if torch.rand(1).item() > 0.5:
+                xb = torch.flip(xb, dims=[2])
+            opt.zero_grad()
+            loss = loss_fn(model(xb), y_t[idx])
+            loss.backward()
+            opt.step()
+            final_loss = float(loss.item())
+
+    torch.save(model.state_dict(), str(WEIGHTS_PATH))
+    LOCAL_META_PATH.write_text(
+        json.dumps({"domain": "local_brightfield", "sample_count": len(xs), "final_loss": round(final_loss, 4)}),
+        encoding="utf-8",
+    )
+    _CNN_MODEL = (model.eval(), device)
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    return {
+        "status": "trained",
+        "device": device,
+        "sample_count": len(xs),
+        "epochs": epochs,
+        "final_loss": round(final_loss, 4),
+        "weights_path": str(WEIGHTS_PATH),
+    }
