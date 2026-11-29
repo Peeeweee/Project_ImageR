@@ -3,6 +3,7 @@ import io
 import json
 import math
 import zipfile
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import cv2
@@ -171,6 +172,24 @@ def _export_xlsx(rep: Dict[str, Any], fields: List[Dict[str, Any]], req: ExportR
         cell.alignment = center
         cell.border = border
 
+    # Multi-label counting explanation footnote
+    grand_normal = sum(int((f.get("counts") or {}).get("normal", 0)) for f in fields)
+    grand_unique_abn = max(0, grand_total - grand_normal)
+    note_row = row_num + 2
+    ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=total_cols)
+    note_cell = ws.cell(
+        row=note_row,
+        column=1,
+        value=(
+            f"Note: Multi-label counting is used. A single RBC may have multiple abnormalities "
+            f"(e.g., Target Cell + Spikey), so abnormal trait columns do not sum to Total RBCs in Field. "
+            f"Unique cell breakdown: {grand_normal} Normal + {grand_unique_abn} Unique Abnormal = {grand_total} Total RBCs."
+        ),
+    )
+    note_cell.font = Font(name="Arial", size=9, italic=True, color="4B5563")
+    note_cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    ws.row_dimensions[note_row].height = 28
+
     ws.row_dimensions[1].height = 24
     ws.row_dimensions[2].height = 24
     ws.row_dimensions[3].height = 30
@@ -271,6 +290,18 @@ def _export_docx(rep: Dict[str, Any], fields: List[Dict[str, Any]], req: ExportR
         table.cell(last_r, c_offset).text = str(col_totals[cid])
     if req.include_total:
         table.cell(last_r, total_cols - 1).text = str(grand_total)
+
+    grand_normal = sum(int((f.get("counts") or {}).get("normal", 0)) for f in fields)
+    grand_unique_abn = max(0, grand_total - grand_normal)
+    note_p = doc.add_paragraph()
+    note_run = note_p.add_run(
+        f"Note: Multi-label counting is used. A single RBC may have multiple abnormalities "
+        f"(e.g., Target Cell + Spikey), so abnormal trait columns do not sum to Total RBCs in Field. "
+        f"Unique cell breakdown: {grand_normal} Normal + {grand_unique_abn} Unique Abnormal = {grand_total} Total RBCs."
+    )
+    note_run.italic = True
+    note_run.font.size = Pt(8.5)
+    note_run.font.color.rgb = RGBColor(75, 85, 99)
 
     buf = io.BytesIO()
     doc.save(buf)
@@ -443,8 +474,240 @@ def _render_annotated_image(field: Dict[str, Any], cells: List[Dict[str, Any]], 
     return encoded.tobytes() if ok else b""
 
 
+def _safe_slug(name: str) -> str:
+    cleaned = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in (name or "").strip()).strip("_")
+    return cleaned or "replicate"
+
+
+def _build_json_payload(rep: Dict[str, Any], fields: List[Dict[str, Any]], req: ExportRequest, include_cells: bool = False) -> Dict[str, Any]:
+    cols = _active_columns(req)
+    field_rows = []
+    for f in fields:
+        entry: Dict[str, Any] = {
+            "name": f["name"],
+            "filename": f["filename"],
+            "grid_rows": f["grid_rows"],
+            "grid_cols": f["grid_cols"],
+            "total_rbcs": f["total_rbcs"] if req.include_total else None,
+            "counts": {c: f["counts"].get(c, 0) for c in cols},
+        }
+        if include_cells:
+            entry["cells"] = db.list_cells(f["id"])
+        field_rows.append(entry)
+    return {
+        "replicate": rep,
+        "mode": req.mode,
+        "columns": cols,
+        "fields": field_rows,
+    }
+
+
+def _export_multi_xlsx(reps_with_fields: List[Tuple[Dict[str, Any], List[Dict[str, Any]]]], req: ExportRequest) -> io.BytesIO:
+    wb = Workbook()
+    overview = wb.active
+    overview.title = "ALL_REPLICATES"
+    cols = _active_columns(req)
+
+    thin = Side(border_style="thin", color="333333")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+    headers = ["Replicate", "Fields"] + [CATEGORY_MAP[c]["label"] for c in cols]
+    if req.include_total:
+        headers.append("Total RBCs")
+
+    for c_idx, h in enumerate(headers, start=1):
+        cell = overview.cell(row=1, column=c_idx, value=h)
+        cell.font = Font(name="Arial", size=10, bold=True)
+        cell.alignment = center
+        cell.border = border
+
+    grand_cols = {c: 0 for c in cols}
+    grand_fields = 0
+    grand_rbcs = 0
+    row_i = 2
+
+    used_sheet_names = {"ALL_REPLICATES"}
+    for rep, fields in reps_with_fields:
+        rep_cols = {c: sum(int((f.get("counts") or {}).get(c, 0)) for f in fields) for c in cols}
+        rep_rbcs = sum(int(f.get("total_rbcs", 0)) for f in fields)
+        grand_fields += len(fields)
+        grand_rbcs += rep_rbcs
+        for c in cols:
+            grand_cols[c] += rep_cols[c]
+
+        vals: List[Any] = [rep["name"], len(fields)] + [rep_cols[c] for c in cols]
+        if req.include_total:
+            vals.append(rep_rbcs)
+        for c_idx, v in enumerate(vals, start=1):
+            cell = overview.cell(row=row_i, column=c_idx, value=v)
+            cell.alignment = center
+            cell.border = border
+        row_i += 1
+
+        # Copy each replicate's formatted single-sheet workbook as a tab
+        single_wb = Workbook()
+        single_buf = _export_xlsx(rep, fields, req)
+        from openpyxl import load_workbook
+        src_wb = load_workbook(single_buf)
+        src_ws = src_wb.active
+
+        base_title = (rep["name"] or "Replicate")[:28].replace("/", "_").replace("\\", "_").replace(":", "_")
+        sheet_title = base_title
+        n = 2
+        while sheet_title in used_sheet_names:
+            sheet_title = f"{base_title[:24]}_{n}"
+            n += 1
+        used_sheet_names.add(sheet_title)
+
+        dst_ws = wb.create_sheet(title=sheet_title)
+        for r in range(1, src_ws.max_row + 1):
+            for c_idx in range(1, src_ws.max_column + 1):
+                sc = src_ws.cell(row=r, column=c_idx)
+                dc = dst_ws.cell(row=r, column=c_idx, value=sc.value)
+                if sc.has_style:
+                    dc.font = sc.font.copy()
+                    dc.fill = sc.fill.copy()
+                    dc.border = sc.border.copy()
+                    dc.alignment = sc.alignment.copy()
+            if src_ws.row_dimensions[r].height:
+                dst_ws.row_dimensions[r].height = src_ws.row_dimensions[r].height
+        for mrange in src_ws.merged_cells.ranges:
+            dst_ws.merge_cells(str(mrange))
+        for col_letter, dim in src_ws.column_dimensions.items():
+            if dim.width:
+                dst_ws.column_dimensions[col_letter].width = dim.width
+
+    # Grand total row on Overview sheet
+    tot_vals: List[Any] = ["GRAND TOTAL", grand_fields] + [grand_cols[c] for c in cols]
+    if req.include_total:
+        tot_vals.append(grand_rbcs)
+    for c_idx, v in enumerate(tot_vals, start=1):
+        cell = overview.cell(row=row_i, column=c_idx, value=v)
+        cell.font = Font(name="Arial", size=10, bold=True)
+        cell.alignment = center
+        cell.border = border
+
+    overview.column_dimensions["A"].width = 24
+    for i in range(2, len(headers) + 1):
+        overview.column_dimensions[get_column_letter(i)].width = 14
+
+    out = io.BytesIO()
+    wb.save(out)
+    out.seek(0)
+    return out
+
+
 @router.post("")
 def export_report(req: ExportRequest):
+    suffix = "whole" if req.mode == "whole" else "filtered"
+
+    if req.all_replicates:
+        all_reps = db.list_replicates()
+        reps_with_fields = [(r, db.list_fields(r["id"])) for r in all_reps]
+        reps_with_fields = [(r, flds) for r, flds in reps_with_fields if len(flds) > 0]
+        if not reps_with_fields:
+            raise HTTPException(status_code=400, detail="No fields available to export across replicates")
+
+        if req.format == "xlsx":
+            buf = _export_multi_xlsx(reps_with_fields, req)
+            return StreamingResponse(
+                buf,
+                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                headers={"Content-Disposition": f'attachment; filename="ALL_REPLICATES_{suffix}.xlsx"'},
+            )
+        if req.format == "json":
+            payload = {
+                "all_replicates": True,
+                "mode": req.mode,
+                "replicates": [_build_json_payload(r, flds, req, include_cells=True) for r, flds in reps_with_fields],
+            }
+            buf = io.BytesIO(json.dumps(payload, indent=2).encode("utf-8"))
+            return StreamingResponse(
+                buf,
+                media_type="application/json",
+                headers={"Content-Disposition": f'attachment; filename="ALL_REPLICATES_{suffix}.json"'},
+            )
+        if req.format == "csv":
+            cols = _active_columns(req)
+            sio = io.StringIO()
+            writer = csv.writer(sio)
+            header = ["Replicate", "Field"] + [CATEGORY_MAP[c]["label"] for c in cols]
+            if req.include_total:
+                header.append("Total RBCs in Field")
+            writer.writerow(header)
+            for r, flds in reps_with_fields:
+                for f in flds:
+                    counts = f.get("counts") or {}
+                    row = [r["name"], f["name"]] + [int(counts.get(c, 0)) for c in cols]
+                    if req.include_total:
+                        row.append(int(f.get("total_rbcs", 0)))
+                    writer.writerow(row)
+            buf = io.BytesIO(sio.getvalue().encode("utf-8-sig"))
+            return StreamingResponse(
+                buf,
+                media_type="text/csv",
+                headers={"Content-Disposition": f'attachment; filename="ALL_REPLICATES_{suffix}.csv"'},
+            )
+        if req.format == "docx":
+            # Zip of per-replicate Word reports
+            zip_buf = io.BytesIO()
+            with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                for r, flds in reps_with_fields:
+                    r_slug = _safe_slug(r["name"])
+                    zf.writestr(f"{r_slug}_{suffix}.docx", _export_docx(r, flds, req).getvalue())
+            zip_buf.seek(0)
+            return StreamingResponse(
+                zip_buf,
+                media_type="application/zip",
+                headers={"Content-Disposition": f'attachment; filename="ALL_REPLICATES_{suffix}_docx.zip"'},
+            )
+        if req.format == "png_zip":
+            zip_buf = io.BytesIO()
+            with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                for r, flds in reps_with_fields:
+                    r_slug = _safe_slug(r["name"])
+                    for f in flds:
+                        cells = db.list_cells(f["id"])
+                        png_bytes = _render_annotated_image(f, cells, req)
+                        if png_bytes:
+                            zf.writestr(f"{r_slug}/{_safe_slug(f['name'])}_{suffix}.png", png_bytes)
+            zip_buf.seek(0)
+            return StreamingResponse(
+                zip_buf,
+                media_type="application/zip",
+                headers={"Content-Disposition": f'attachment; filename="ALL_REPLICATES_{suffix}_images.zip"'},
+            )
+
+        # full_bundle for ALL replicates: master Excel + per-replicate Excel, Word, CSV, JSON, Annotated PNGs & Original Images
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(f"ALL_REPLICATES_SUMMARY_{suffix}.xlsx", _export_multi_xlsx(reps_with_fields, req).getvalue())
+            for r, flds in reps_with_fields:
+                r_slug = _safe_slug(r["name"])
+                zf.writestr(f"{r_slug}/{r_slug}_summary_{suffix}.xlsx", _export_xlsx(r, flds, req).getvalue())
+                zf.writestr(f"{r_slug}/{r_slug}_report_{suffix}.docx", _export_docx(r, flds, req).getvalue())
+                zf.writestr(f"{r_slug}/{r_slug}_counts_{suffix}.csv", _export_csv(r, flds, req).getvalue())
+                zf.writestr(
+                    f"{r_slug}/{r_slug}_data_{suffix}.json",
+                    json.dumps(_build_json_payload(r, flds, req, include_cells=True), indent=2).encode("utf-8"),
+                )
+                for f in flds:
+                    f_slug = _safe_slug(f["name"])
+                    cells = db.list_cells(f["id"])
+                    png_bytes = _render_annotated_image(f, cells, req)
+                    if png_bytes:
+                        zf.writestr(f"{r_slug}/annotated_images/{f_slug}_{suffix}.png", png_bytes)
+                    orig_path = Path(f["file_path"])
+                    if orig_path.exists():
+                        zf.write(orig_path, arcname=f"{r_slug}/original_images/{f_slug}{orig_path.suffix or '.jpg'}")
+        zip_buf.seek(0)
+        return StreamingResponse(
+            zip_buf,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="ALL_REPLICATES_COMPLETE_BUNDLE_{suffix}.zip"'},
+        )
+
     rep = db.get_replicate(req.replicate_id)
     if not rep:
         raise HTTPException(status_code=404, detail="Replicate not found")
@@ -454,8 +717,35 @@ def export_report(req: ExportRequest):
         fset = set(req.field_ids)
         fields = [f for f in fields if f["id"] in fset]
 
-    safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in rep["name"])
-    suffix = "whole" if req.mode == "whole" else "filtered"
+    safe_name = _safe_slug(rep["name"])
+    if req.field_ids and len(fields) == 1:
+        safe_name = f"{safe_name}_{_safe_slug(fields[0]['name'])}"
+
+    if req.format == "full_bundle":
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(f"{safe_name}_summary_{suffix}.xlsx", _export_xlsx(rep, fields, req).getvalue())
+            zf.writestr(f"{safe_name}_report_{suffix}.docx", _export_docx(rep, fields, req).getvalue())
+            zf.writestr(f"{safe_name}_counts_{suffix}.csv", _export_csv(rep, fields, req).getvalue())
+            zf.writestr(
+                f"{safe_name}_data_{suffix}.json",
+                json.dumps(_build_json_payload(rep, fields, req, include_cells=True), indent=2).encode("utf-8"),
+            )
+            for f in fields:
+                f_slug = _safe_slug(f["name"])
+                cells = db.list_cells(f["id"])
+                png_bytes = _render_annotated_image(f, cells, req)
+                if png_bytes:
+                    zf.writestr(f"annotated_images/{f_slug}_{suffix}.png", png_bytes)
+                orig_path = Path(f["file_path"])
+                if orig_path.exists():
+                    zf.write(orig_path, arcname=f"original_images/{f_slug}{orig_path.suffix or '.jpg'}")
+        zip_buf.seek(0)
+        return StreamingResponse(
+            zip_buf,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}_COMPLETE_BUNDLE_{suffix}.zip"'},
+        )
 
     if req.format == "xlsx":
         buf = _export_xlsx(rep, fields, req)
@@ -479,21 +769,7 @@ def export_report(req: ExportRequest):
             headers={"Content-Disposition": f'attachment; filename="{safe_name}_{suffix}.csv"'},
         )
     if req.format == "json":
-        cols = _active_columns(req)
-        payload = {
-            "replicate": rep,
-            "mode": req.mode,
-            "columns": cols,
-            "fields": [
-                {
-                    "name": f["name"],
-                    "filename": f["filename"],
-                    "total_rbcs": f["total_rbcs"] if req.include_total else None,
-                    "counts": {c: f["counts"].get(c, 0) for c in cols},
-                }
-                for f in fields
-            ],
-        }
+        payload = _build_json_payload(rep, fields, req, include_cells=True)
         buf = io.BytesIO(json.dumps(payload, indent=2).encode("utf-8"))
         return StreamingResponse(
             buf,
@@ -508,7 +784,7 @@ def export_report(req: ExportRequest):
             cells = db.list_cells(f["id"])
             png_bytes = _render_annotated_image(f, cells, req)
             if png_bytes:
-                zf.writestr(f"{f['name'].replace(' ', '_')}_{suffix}.png", png_bytes)
+                zf.writestr(f"{_safe_slug(f['name'])}_{suffix}.png", png_bytes)
     zip_buf.seek(0)
     return StreamingResponse(
         zip_buf,

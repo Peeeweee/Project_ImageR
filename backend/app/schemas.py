@@ -47,10 +47,11 @@ class CellLabelUpdate(BaseModel):
 
 class ExportRequest(BaseModel):
     replicate_id: int
-    format: str = Field("xlsx", pattern="^(xlsx|docx|csv|json|png_zip)$")
+    format: str = Field("xlsx", pattern="^(xlsx|docx|csv|json|png_zip|full_bundle)$")
     mode: str = Field("whole", pattern="^(whole|selective)$")
     selected_categories: List[str] = Field(default_factory=list)
     include_total: bool = True
+    all_replicates: bool = False
     colors: Dict[str, str] = Field(default_factory=dict)
     filter_mode: str = Field("any", pattern="^(any|all)$")
     overlay_style: str = Field("imagej_dot", pattern="^(imagej_dot|imagej_crosshair|outline|mask|bbox)$")

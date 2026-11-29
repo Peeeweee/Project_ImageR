@@ -86,23 +86,26 @@ def init_db() -> None:
 
 def seed_bundled_datasets() -> None:
     """
-    Deployment-safe auto-seeder: if the database is empty (e.g., fresh deployment or new machine),
-    automatically restore any saved dataset bundles in saved_datasets/*/seed.json (like PauNami Replicates).
+    Deployment-safe auto-seeder: automatically restore any saved dataset bundles in
+    saved_datasets/*/seed.json (like PauNami Replicates) if not already present in the DB.
     """
     saved_root = BASE_DIR / "saved_datasets"
     if not saved_root.exists():
         return
 
     with get_conn() as conn:
-        existing_reps = conn.execute("SELECT COUNT(*) AS cnt FROM replicates").fetchone()["cnt"]
-        if existing_reps > 0:
-            return
+        existing_names = {
+            r["name"].strip().lower()
+            for r in conn.execute("SELECT name FROM replicates").fetchall()
+        }
 
     for seed_file in sorted(saved_root.glob("*/seed.json")):
         try:
             bundle_dir = seed_file.parent
             data = json.loads(seed_file.read_text(encoding="utf-8"))
             rep_meta = data["replicate"]
+            if rep_meta["name"].strip().lower() in existing_names:
+                continue
             rep = create_replicate(
                 rep_meta["name"],
                 int(rep_meta.get("grid_rows", 4)),
@@ -396,8 +399,8 @@ def update_cell_labels(cell_id: int, labels: List[str], is_verified: bool = True
         ]
         counts = compute_counts_from_cells(in_roi_cells)
         conn.execute(
-            "UPDATE fields SET counts_json = ?, total_rbcs = ? WHERE id = ?",
-            (json.dumps(counts), len(in_roi_cells), field_id),
+            "UPDATE fields SET counts_json = ?, total_rbcs = ?, status = CASE WHEN ? > 0 THEN 'analyzed' ELSE status END WHERE id = ?",
+            (json.dumps(counts), len(in_roi_cells), len(in_roi_cells), field_id),
         )
         updated = conn.execute("SELECT * FROM cells WHERE id = ?", (cell_id,)).fetchone()
         d = dict(updated)
