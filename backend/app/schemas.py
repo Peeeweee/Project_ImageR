@@ -30,6 +30,12 @@ class FieldGridUpdate(BaseModel):
     apply_to_replicate: bool = False
 
 
+class BrowserDetection(BaseModel):
+    cx: float
+    cy: float
+    r: float = 10.0
+
+
 class AnalyzeRequest(BaseModel):
     use_cellpose: bool = True
     diameter_px: Optional[float] = None  # None = auto-estimate
@@ -37,6 +43,8 @@ class AnalyzeRequest(BaseModel):
     large_threshold: float = 1.15
     min_cell_area_px: float = 35.0
     max_cell_area_px: float = 4500.0
+    browser_detections: Optional[List[BrowserDetection]] = None
+    browser_provider: Optional[str] = None
 
 
 class CellLabelUpdate(BaseModel):

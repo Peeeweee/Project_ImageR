@@ -7,10 +7,130 @@ import cv2
 import numpy as np
 from scipy.ndimage import find_objects
 
+from ..config import MODELS_DIR
 from .preprocess import point_in_grid_roi
 
 _CELLPOSE_MODEL = None
 _CELLPOSE_MODE: Optional[str] = None
+_ONNX_DETECTOR = None
+
+
+def _get_onnx_detector():
+    """Lazy-load the lightweight ~1.2 MB distilled TinyRBCUNet ONNX detector for CPU/cloud."""
+    global _ONNX_DETECTOR
+    if _ONNX_DETECTOR is not None:
+        return _ONNX_DETECTOR
+    model_path = MODELS_DIR / "rbc_detector.onnx"
+    if not model_path.exists():
+        return None
+    try:
+        import onnxruntime as ort
+
+        sess_opts = ort.SessionOptions()
+        sess_opts.intra_op_num_threads = 2
+        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        _ONNX_DETECTOR = ort.InferenceSession(
+            str(model_path),
+            sess_options=sess_opts,
+            providers=["CPUExecutionProvider"],
+        )
+        return _ONNX_DETECTOR
+    except Exception:
+        return None
+
+
+def build_cells_from_points(
+    points: List[Tuple[float, float, float]],
+    grid_roi: Dict[str, Any],
+    full_w: int,
+    full_h: int,
+) -> List[Dict[str, Any]]:
+    """Build full cell dicts (with circular contours/polygons) from (cx, cy, r) detections."""
+    cells: List[Dict[str, Any]] = []
+    angles = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+    for cx_full, cy_full, r in points:
+        r = max(4.5, min(40.0, float(r)))
+        ri = max(5, int(round(r)))
+        local_cnt = np.array(
+            [[[int(round(ri + ri * math.cos(a))), int(round(ri + ri * math.sin(a)))]] for a in angles],
+            dtype=np.int32,
+        )
+        poly = [[float(cx_full + r * math.cos(a)), float(cy_full + r * math.sin(a))] for a in angles]
+        bbox = [float(cx_full - r), float(cy_full - r), float(cx_full + r), float(cy_full + r)]
+        in_roi = point_in_grid_roi(cx_full, cy_full, (bbox[0], bbox[1], bbox[2], bbox[3]), grid_roi, full_w, full_h)
+        cells.append(
+            {
+                "cx": float(cx_full),
+                "cy": float(cy_full),
+                "bbox": bbox,
+                "polygon": poly,
+                "area_px": float(math.pi * r * r),
+                "equiv_diameter_px": float(2.0 * r),
+                "local_contour": local_cnt,
+                "local_offset": (int(round(cx_full - ri)), int(round(cy_full - ri))),
+                "in_roi": in_roi,
+            }
+        )
+    return cells
+
+
+def _segment_onnx_rbc(
+    img_bgr: np.ndarray,
+    grid_roi: Dict[str, Any],
+    fov: Optional[Dict[str, float]],
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+) -> Optional[List[Dict[str, Any]]]:
+    """Run the ~1.2 MB distilled TinyRBCUNet ONNX model on CPU (<250 ms, <40 MB RAM)."""
+    sess = _get_onnx_detector()
+    if sess is None:
+        return None
+    full_h, full_w = img_bgr.shape[:2]
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    crop = gray[y1:y2, x1:x2]
+    ch, cw = crop.shape[:2]
+    if ch < 32 or cw < 32:
+        return None
+
+    inp = cv2.resize(crop, (512, 512), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+    out = sess.run(None, {"input": inp[None, None, :, :]})[0][0]  # (2, 512, 512)
+    heat = out[0]
+    mask = (out[1] > 0.45).astype(np.uint8)
+
+    peak_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    is_peak = (heat == cv2.dilate(heat, peak_k)) & (heat >= 0.32)
+    pys, pxs = np.where(is_peak)
+    if pys.size == 0:
+        return []
+
+    scores = heat[pys, pxs]
+    order = np.argsort(-scores)
+    dist_map = cv2.distanceTransform(mask, cv2.DIST_L2, 3)
+
+    fov_cx = (fov["cx"] * full_w) if fov else (full_w / 2.0)
+    fov_cy = (fov["cy"] * full_h) if fov else (full_h / 2.0)
+    fov_r = (fov["r"] * min(full_w, full_h)) if fov else (min(full_w, full_h) * 0.49)
+
+    sx = cw / 512.0
+    sy = ch / 512.0
+    scale_r = (sx + sy) / 2.0
+
+    kept: List[Tuple[float, float, float]] = []
+    for idx in order:
+        py, px = int(pys[idx]), int(pxs[idx])
+        cx_full = float(x1 + (px + 0.5) * sx)
+        cy_full = float(y1 + (py + 0.5) * sy)
+        if math.hypot(cx_full - fov_cx, cy_full - fov_cy) > fov_r * 0.98:
+            continue
+        r_512 = float(dist_map[py, px])
+        r_full = max(6.0, min(26.0, (r_512 * 1.18 if r_512 >= 2.0 else 4.2) * scale_r))
+        if any(math.hypot(cx_full - kx, cy_full - ky) < max(8.0, min(r_full, kr) * 1.25) for kx, ky, kr in kept):
+            continue
+        kept.append((cx_full, cy_full, r_full))
+
+    return build_cells_from_points(kept, grid_roi, full_w, full_h)
 
 
 def _get_cellpose_model():
@@ -449,6 +569,9 @@ def segment_rbcs(
                 _cleanup_gpu()
 
     if masks is None or int(masks.max()) == 0:
+        onnx_cells = _segment_onnx_rbc(img_bgr, grid_roi, fov, x1, y1, x2, y2)
+        if onnx_cells is not None and len(onnx_cells) > 0:
+            return onnx_cells, "tiny_rbc_unet_onnx"
         masks = _segment_brightfield_rbc(roi_clahe, min_area=min_area, max_area=max_area)
         model_used = "brightfield_watershed"
         used_cellpose = False

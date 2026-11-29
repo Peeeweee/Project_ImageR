@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Cpu, Download, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
 import { api } from "./api";
+import { detectBrowserGpuSupport, runBrowserRbcDetector } from "./ml/browserDetector";
 import { CanvasViewer } from "./components/CanvasViewer";
 import { CellInspectModal } from "./components/CellInspectModal";
 import { ColorFilterPanel } from "./components/ColorFilterPanel";
@@ -97,6 +98,8 @@ export default function App() {
   const [tool, setTool] = useState<CanvasTool>("select");
   const [addMarkerLabels, setAddMarkerLabels] = useState<string[]>(["normal", "size_normal"]);
   const [useCellpose, setUseCellpose] = useState(true);
+  const [useBrowserGpu, setUseBrowserGpu] = useState(false);
+  const [browserGpuLabel, setBrowserGpuLabel] = useState("Checking...");
 
   const [analyzing, setAnalyzing] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
@@ -179,8 +182,13 @@ export default function App() {
     initRan.current = true;
     (async () => {
       try {
-        const h = await api.health();
-        setGpuLabel(h.gpu.cuda_available ? `CUDA: ${h.gpu.device_name}` : "CPU Mode");
+        const [h, gpuCap] = await Promise.all([api.health(), detectBrowserGpuSupport()]);
+        setBrowserGpuLabel(gpuCap.label);
+        setGpuLabel(h.gpu.cuda_available ? `CUDA: ${h.gpu.device_name}` : `Cloud CPU • ${gpuCap.label}`);
+        // On cloud/CPU servers (like Render), automatically enable the user's own Device GPU (WebGPU/WebGL)!
+        if (!h.gpu.cuda_available && (gpuCap.webgpu || gpuCap.webgl)) {
+          setUseBrowserGpu(true);
+        }
         setCategories(h.categories);
         setDefaultColors(h.default_colors);
         // Merge backend defaults with any user-saved custom colors (never overwrite saved colors!)
@@ -380,12 +388,30 @@ export default function App() {
     }
   };
 
+  const analyzeOneField = async (targetField: FieldItem) => {
+    if (useBrowserGpu) {
+      try {
+        const det = await runBrowserRbcDetector(api.fieldImageUrl(targetField.id), targetField.fov);
+        return await api.analyzeField(targetField.id, {
+          use_cellpose: false,
+          browser_detections: det.detections,
+          browser_provider: det.provider,
+        });
+      } catch {
+        // Gracefully fall back to server ONNX / Cellpose if browser GPU fails
+      }
+    }
+    return await api.analyzeField(targetField.id, { use_cellpose: useCellpose });
+  };
+
   const handleAnalyzeCurrent = async () => {
     if (!activeField) return;
     setAnalyzing(true);
-    setBatchProgress(`Analyzing ${activeField.name}...`);
+    setBatchProgress(
+      useBrowserGpu ? `Running Your Device GPU on ${activeField.name}...` : `Analyzing ${activeField.name}...`
+    );
     try {
-      const res = await api.analyzeField(activeField.id, { use_cellpose: useCellpose });
+      const res = await analyzeOneField(activeField);
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setCells(res.cells);
       notify(`${res.field.name}: ${res.field.total_rbcs} RBCs (${res.field.analysis_time_ms} ms)`);
@@ -404,7 +430,7 @@ export default function App() {
       for (let i = 0; i < fields.length; i++) {
         const f = fields[i];
         setBatchProgress(`Batch ${i + 1}/${fields.length}: ${f.name}...`);
-        const res = await api.analyzeField(f.id, { use_cellpose: useCellpose });
+        const res = await analyzeOneField(f);
         setFields((prev) => prev.map((item) => (item.id === res.field.id ? res.field : item)));
         if (f.id === activeFieldId) setCells(res.cells);
       }
@@ -586,6 +612,9 @@ export default function App() {
                 batchProgress={batchProgress}
                 useCellpose={useCellpose}
                 onToggleCellpose={setUseCellpose}
+                useBrowserGpu={useBrowserGpu}
+                browserGpuLabel={browserGpuLabel}
+                onToggleBrowserGpu={setUseBrowserGpu}
                 onSelectReplicate={loadReplicate}
                 onCreateReplicate={handleCreateReplicate}
                 onDeleteReplicate={requestDeleteReplicate}

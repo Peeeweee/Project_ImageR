@@ -111,6 +111,8 @@ export const api = {
       diameter_px?: number | null;
       small_threshold?: number;
       large_threshold?: number;
+      browser_detections?: { cx: number; cy: number; r: number }[];
+      browser_provider?: string;
     } = {}
   ) =>
     req<{ field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/analyze`, {

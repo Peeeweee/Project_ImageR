@@ -7,7 +7,7 @@ from .. import database as db
 from .classifier import predict_crops_cnn
 from .morphometry import classify_cells_morphometry
 from .preprocess import default_grid_roi, detect_circular_fov, preprocess_brightfield
-from .segment import segment_rbcs
+from .segment import build_cells_from_points, segment_rbcs
 
 
 def analyze_field(
@@ -18,6 +18,8 @@ def analyze_field(
     large_threshold: float = 1.15,
     min_cell_area_px: float = 35.0,
     max_cell_area_px: float = 4500.0,
+    browser_detections: Optional[list] = None,
+    browser_provider: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run the full 2-stage RBC segmentation & multi-label morphology pipeline on a field."""
     t0 = time.perf_counter()
@@ -35,17 +37,23 @@ def analyze_field(
 
     gray_flat, clahe_img = preprocess_brightfield(img_bgr)
 
-    raw_cells, seg_model = segment_rbcs(
-        img_bgr=img_bgr,
-        gray_flat=gray_flat,
-        clahe_img=clahe_img,
-        grid_roi=grid_roi,
-        fov=fov,
-        use_cellpose=use_cellpose,
-        diameter_px=diameter_px,
-        min_area=min_cell_area_px,
-        max_area=max_cell_area_px,
-    )
+    if browser_detections is not None:
+        pts = [(float(d["cx"]), float(d["cy"]), float(d.get("r", 10.0))) for d in browser_detections]
+        raw_cells = build_cells_from_points(pts, grid_roi, w, h)
+        prov = (browser_provider or "webgpu").lower()
+        seg_model = f"browser_{prov}_unet"
+    else:
+        raw_cells, seg_model = segment_rbcs(
+            img_bgr=img_bgr,
+            gray_flat=gray_flat,
+            clahe_img=clahe_img,
+            grid_roi=grid_roi,
+            fov=fov,
+            use_cellpose=use_cellpose,
+            diameter_px=diameter_px,
+            min_area=min_cell_area_px,
+            max_area=max_cell_area_px,
+        )
 
     cnn_probs = predict_crops_cnn(gray_flat, raw_cells)
     classified_cells, median_d = classify_cells_morphometry(

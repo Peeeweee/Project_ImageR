@@ -170,6 +170,8 @@ def run_analysis(field_id: int, payload: AnalyzeRequest):
             large_threshold=payload.large_threshold,
             min_cell_area_px=payload.min_cell_area_px,
             max_cell_area_px=payload.max_cell_area_px,
+            browser_detections=[d.model_dump() for d in payload.browser_detections] if payload.browser_detections is not None else None,
+            browser_provider=payload.browser_provider,
         )
         return result
     except ValueError as e:

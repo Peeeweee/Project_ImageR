@@ -11,6 +11,9 @@ interface Props {
   batchProgress: string | null;
   useCellpose: boolean;
   onToggleCellpose: (v: boolean) => void;
+  useBrowserGpu: boolean;
+  browserGpuLabel: string;
+  onToggleBrowserGpu: (v: boolean) => void;
   onSelectReplicate: (id: number) => void;
   onCreateReplicate: (name: string) => void;
   onDeleteReplicate: (id: number) => void;
@@ -32,6 +35,9 @@ export const Sidebar: React.FC<Props> = ({
   batchProgress,
   useCellpose,
   onToggleCellpose,
+  useBrowserGpu,
+  browserGpuLabel,
+  onToggleBrowserGpu,
   onSelectReplicate,
   onCreateReplicate,
   onDeleteReplicate,
@@ -186,16 +192,35 @@ export const Sidebar: React.FC<Props> = ({
           }}
         />
 
-        {/* Engine Toggle + Analyze Buttons */}
-        <label className="flex items-center justify-between text-[11px] text-zinc-400 px-1 cursor-pointer">
-          <span>Use Cellpose AI (GPU)</span>
-          <input
-            type="checkbox"
-            checked={useCellpose}
-            onChange={(e) => onToggleCellpose(e.target.checked)}
-            className="accent-cyan-500"
-          />
-        </label>
+        {/* Engine Toggles + Analyze Buttons */}
+        <div className="space-y-1.5">
+          <label
+            className="flex items-center justify-between text-[11px] text-zinc-300 px-1 cursor-pointer"
+            title="Run the lightweight ~1.2 MB RBC detector directly on YOUR laptop's GPU (WebGPU/WebGL) inside the browser!"
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <span>Use My Device GPU</span>
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">
+                {browserGpuLabel}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={useBrowserGpu}
+              onChange={(e) => onToggleBrowserGpu(e.target.checked)}
+              className="accent-cyan-500 shrink-0"
+            />
+          </label>
+          <label className="flex items-center justify-between text-[11px] text-zinc-400 px-1 cursor-pointer">
+            <span>Server Cellpose AI</span>
+            <input
+              type="checkbox"
+              checked={useCellpose}
+              onChange={(e) => onToggleCellpose(e.target.checked)}
+              className="accent-cyan-500 shrink-0"
+            />
+          </label>
+        </div>
 
         <div className="grid grid-cols-2 gap-1.5">
           <button

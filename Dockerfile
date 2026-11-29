@@ -27,7 +27,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir \
       fastapi uvicorn[standard] python-multipart pydantic \
       numpy opencv-python-headless pillow scikit-image scipy \
-      openpyxl python-docx timm
+      openpyxl python-docx timm onnxruntime
 
 # Copy backend code, built frontend, trained 1,823-cell Gold model, and PauNami Replicates seed
 COPY backend/ ./backend/
