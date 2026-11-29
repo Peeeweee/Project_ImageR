@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Crosshair, Grid3X3, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, ZoomIn, ZoomOut } from "lucide-react";
+import { Crosshair, Grid3X3, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../api";
 import type { CanvasTool, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle } from "../types";
 
@@ -129,6 +129,13 @@ export const CanvasViewer: React.FC<Props> = ({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [gridRows, setGridRows] = useState(4);
   const [gridCols, setGridCols] = useState(4);
+  const [gridLocked, setGridLocked] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("project_imager_grid_locked_v1") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [roi, setRoi] = useState<GridROI>({
     x: 0.25,
     y: 0.25,
@@ -137,6 +144,22 @@ export const CanvasViewer: React.FC<Props> = ({
     angle_deg: 0,
     l_rule: true,
   });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("project_imager_grid_locked_v1", String(gridLocked));
+    } catch {}
+  }, [gridLocked]);
+
+  const toggleGridLock = () => {
+    if (!gridLocked) {
+      if (field) onSaveGrid(gridRows, gridCols, roi, false);
+      if (tool === "grid") onToolChange("select");
+      setGridLocked(true);
+    } else {
+      setGridLocked(false);
+    }
+  };
 
   const dragState = useRef<{
     mode: "none" | "pan" | "move_grid" | "resize_tl" | "resize_tr" | "resize_bl" | "resize_br";
@@ -291,7 +314,7 @@ export const CanvasViewer: React.FC<Props> = ({
         ctx.stroke();
       }
 
-      if (tool === "grid") {
+      if (tool === "grid" && !gridLocked) {
         const hs = 10 / zoom;
         ctx.fillStyle = "#38bdf8";
         ctx.strokeStyle = "#ffffff";
@@ -384,7 +407,7 @@ export const CanvasViewer: React.FC<Props> = ({
     }
 
     ctx.restore();
-  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, overlayStyle, markerScale, showLabels, showGrid, tool]);
+  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, overlayStyle, markerScale, showLabels, showGrid, tool, gridLocked]);
 
   // Number-key hotkeys (1-9, 0) for ultra-fast Manual Label switching!
   useEffect(() => {
@@ -452,7 +475,7 @@ export const CanvasViewer: React.FC<Props> = ({
       return;
     }
 
-    if (tool === "grid" && e.button === 0) {
+    if (tool === "grid" && !gridLocked && e.button === 0) {
       const rx = roi.x * W;
       const ry = roi.y * H;
       const rw = roi.width * W;
@@ -596,9 +619,11 @@ export const CanvasViewer: React.FC<Props> = ({
             Inspect
           </button>
           <button
+            disabled={gridLocked}
             onClick={() => onToolChange("grid")}
-            className={`px-2 py-1 rounded text-xs flex items-center gap-1 ${tool === "grid" ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+            className={`px-2 py-1 rounded text-xs flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${tool === "grid" && !gridLocked ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
               }`}
+            title={gridLocked ? "Unlock the grid first to move or resize it" : "Drag corners or inside grid to align"}
           >
             <Grid3X3 className="w-3.5 h-3.5" />
             Align Grid
@@ -628,11 +653,13 @@ export const CanvasViewer: React.FC<Props> = ({
           {GRID_PRESETS.map((p) => (
             <button
               key={p.label}
+              disabled={gridLocked}
               onClick={() => {
                 setGridRows(p.r);
                 setGridCols(p.c);
+                if (field) onSaveGrid(p.r, p.c, roi, false);
               }}
-              className={`px-1.5 py-0.5 rounded border text-[11px] ${gridRows === p.r && gridCols === p.c
+              className={`px-1.5 py-0.5 rounded border text-[11px] disabled:opacity-40 disabled:cursor-not-allowed ${gridRows === p.r && gridCols === p.c
                 ? "bg-cyan-600/30 border-cyan-500 text-cyan-200"
                 : "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
                 }`}
@@ -644,18 +671,28 @@ export const CanvasViewer: React.FC<Props> = ({
             type="number"
             min={1}
             max={20}
+            disabled={gridLocked}
             value={gridRows}
-            onChange={(e) => setGridRows(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-            className="w-10 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-[11px]"
+            onChange={(e) => {
+              const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+              setGridRows(v);
+              if (field) onSaveGrid(v, gridCols, roi, false);
+            }}
+            className="w-10 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-[11px] disabled:opacity-40"
           />
           <span className="text-slate-500">×</span>
           <input
             type="number"
             min={1}
             max={20}
+            disabled={gridLocked}
             value={gridCols}
-            onChange={(e) => setGridCols(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-            className="w-10 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-[11px]"
+            onChange={(e) => {
+              const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+              setGridCols(v);
+              if (field) onSaveGrid(gridRows, v, roi, false);
+            }}
+            className="w-10 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-[11px] disabled:opacity-40"
           />
           <label className="flex items-center gap-1 text-[11px] text-slate-400 ml-1" title="Rotate grid (degrees)">
             <RotateCw className="w-3 h-3" />
@@ -664,20 +701,45 @@ export const CanvasViewer: React.FC<Props> = ({
               min={-25}
               max={25}
               step={0.5}
+              disabled={gridLocked}
               value={roi.angle_deg}
               onChange={(e) => setRoi({ ...roi, angle_deg: Number(e.target.value) })}
-              className="w-14 accent-cyan-500"
+              onMouseUp={(e) => {
+                if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
+              }}
+              onTouchEnd={(e) => {
+                if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
+              }}
+              className="w-14 accent-cyan-500 disabled:opacity-40"
             />
           </label>
           <label className="flex items-center gap-1 text-[11px] text-slate-400">
             <input
               type="checkbox"
+              disabled={gridLocked}
               checked={roi.l_rule}
-              onChange={(e) => setRoi({ ...roi, l_rule: e.target.checked })}
-              className="accent-emerald-500"
+              onChange={(e) => {
+                const nextRoi = { ...roi, l_rule: e.target.checked };
+                setRoi(nextRoi);
+                if (field) onSaveGrid(gridRows, gridCols, nextRoi, false);
+              }}
+              className="accent-emerald-500 disabled:opacity-40"
             />
             L-Rule
           </label>
+          <button
+            disabled={!field}
+            onClick={toggleGridLock}
+            className={`px-2 py-1 rounded text-[11px] font-medium border flex items-center gap-1 transition ${
+              gridLocked
+                ? "bg-amber-500/20 border-amber-400 text-amber-300 hover:bg-amber-500/30"
+                : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
+            }`}
+            title={gridLocked ? "Grid is locked in place — click to unlock" : "Save & lock grid position so it cannot be accidentally moved"}
+          >
+            {gridLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+            {gridLocked ? "Locked" : "Lock Grid"}
+          </button>
           <button
             disabled={!field}
             onClick={() => onSaveGrid(gridRows, gridCols, roi, false)}

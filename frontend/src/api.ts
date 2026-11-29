@@ -43,6 +43,35 @@ export const api = {
   deleteReplicate: (id: number) =>
     req<{ deleted: boolean }>(`/replicates/${id}`, { method: "DELETE" }),
 
+  downloadReplicateBackup: async (replicateId: number) => {
+    const res = await fetch(`${BASE}/replicates/${replicateId}/backup`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const m = cd.match(/filename="([^"]+)"/);
+    const filename = m ? m[1] : `replicate_${replicateId}_backup.zip`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  importReplicateBackup: async (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return req<{ replicate: Replicate; fields_imported: number; cells_imported: number }>(
+      "/replicates/import-backup",
+      { method: "POST", body: fd }
+    );
+  },
+
   uploadFields: async (replicateId: number, files: File[], gridRows: number, gridCols: number) => {
     const fd = new FormData();
     for (const f of files) fd.append("files", f);
@@ -128,10 +157,12 @@ export const api = {
 
   exportReport: async (payload: {
     replicate_id: number;
-    format: "xlsx" | "docx" | "csv" | "json" | "png_zip";
+    format: "xlsx" | "docx" | "csv" | "json" | "png_zip" | "full_bundle";
     mode: "whole" | "selective";
     selected_categories: string[];
     include_total: boolean;
+    all_replicates?: boolean;
+    field_ids?: number[];
     colors: Record<string, string>;
     filter_mode: FilterMode;
     overlay_style: OverlayStyle;
@@ -148,7 +179,8 @@ export const api = {
     const blob = await res.blob();
     const cd = res.headers.get("Content-Disposition") || "";
     const m = cd.match(/filename="([^"]+)"/);
-    const filename = m ? m[1] : `export.${payload.format === "png_zip" ? "zip" : payload.format}`;
+    const fallbackExt = payload.format === "png_zip" || payload.format === "full_bundle" ? "zip" : payload.format;
+    const filename = m ? m[1] : `export.${fallbackExt}`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

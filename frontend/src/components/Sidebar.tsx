@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { FolderUp, ImagePlus, Layers, Play, Plus, Trash2, Zap } from "lucide-react";
+import { ArchiveRestore, Download, FolderUp, ImagePlus, Layers, Play, Plus, Trash2, Zap } from "lucide-react";
 import type { FieldItem, Replicate } from "../types";
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   onSelectReplicate: (id: number) => void;
   onCreateReplicate: (name: string) => void;
   onDeleteReplicate: (id: number) => void;
+  onBackupReplicate: (id: number) => void;
+  onImportBackup: (file: File) => void;
   onUploadFiles: (files: File[]) => void;
   onSelectField: (id: number) => void;
   onDeleteField: (id: number) => void;
@@ -33,6 +35,8 @@ export const Sidebar: React.FC<Props> = ({
   onSelectReplicate,
   onCreateReplicate,
   onDeleteReplicate,
+  onBackupReplicate,
+  onImportBackup,
   onUploadFiles,
   onSelectField,
   onDeleteField,
@@ -42,6 +46,7 @@ export const Sidebar: React.FC<Props> = ({
   const [newRepName, setNewRepName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,6 +105,36 @@ export const Sidebar: React.FC<Props> = ({
             </div>
           ))}
         </div>
+        <div className="grid grid-cols-2 gap-1.5 mt-2 pt-2 border-t border-slate-800/80">
+          <button
+            disabled={!activeReplicate}
+            onClick={() => activeReplicate && onBackupReplicate(activeReplicate.id)}
+            className="flex items-center justify-center gap-1 py-1 px-2 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-[11px] font-medium text-cyan-300 border border-slate-700"
+            title="Download full replicate backup (.zip with images, grid, and all cell labels)"
+          >
+            <Download className="w-3 h-3" />
+            Save .zip
+          </button>
+          <button
+            onClick={() => backupInputRef.current?.click()}
+            className="flex items-center justify-center gap-1 py-1 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-emerald-300 border border-slate-700"
+            title="Import & merge a replicate backup (.zip) without overwriting existing work"
+          >
+            <ArchiveRestore className="w-3 h-3" />
+            Import .zip
+          </button>
+        </div>
+        <input
+          ref={backupInputRef}
+          type="file"
+          accept=".zip,application/zip"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onImportBackup(f);
+            e.target.value = "";
+          }}
+        />
       </div>
 
       {/* Upload Controls */}
@@ -209,7 +244,7 @@ export const Sidebar: React.FC<Props> = ({
               <div className="text-xs font-semibold truncate">{f.name}</div>
               <div className="text-[10px] text-slate-400 truncate">
                 {f.grid_rows}×{f.grid_cols} •{" "}
-                {f.status === "analyzed" ? (
+                {f.status === "analyzed" || f.total_rbcs > 0 ? (
                   <span className="text-emerald-400 font-medium">{f.total_rbcs} RBCs</span>
                 ) : (
                   <span className="text-slate-500">Pending</span>

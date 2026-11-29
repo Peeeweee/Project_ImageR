@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Cpu, Download, Microscope, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
+import { AlertTriangle, Cpu, Download, Microscope, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
 import { api } from "./api";
 import { CanvasViewer } from "./components/CanvasViewer";
 import { CellInspectModal } from "./components/CellInspectModal";
@@ -19,35 +19,59 @@ import type {
 } from "./types";
 
 const DEFAULT_CATEGORIES: CategoryMeta[] = [
-  { id: "normal", label: "Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#22c55e" },
-  { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#ef4444" },
-  { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#f97316" },
-  { id: "pencil_shape", label: "Pencil Shape", group: "cell_shape", group_label: "Cell Shape", default_color: "#ec4899" },
-  { id: "smaller_than_normal", label: "Smaller than Normal", group: "size_variation", group_label: "Size Variation", default_color: "#eab308" },
-  { id: "size_normal", label: "Normal (Size)", group: "size_variation", group_label: "Size Variation", default_color: "#84cc16" },
-  { id: "larger_than_normal", label: "Larger than normal", group: "size_variation", group_label: "Size Variation", default_color: "#f59e0b" },
-  { id: "broken", label: "Broken", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#3b82f6" },
-  { id: "spikey", label: "Spikey", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#6366f1" },
-  { id: "damaged", label: "Damaged", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#06b6d4" },
+  { id: "normal", label: "Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#ffffff" },
+  { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
+  { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
+  { id: "pencil_shape", label: "Pencil Shape", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
+  { id: "smaller_than_normal", label: "Smaller than Normal", group: "size_variation", group_label: "Size Variation", default_color: "#facc15" },
+  { id: "size_normal", label: "Normal (Size)", group: "size_variation", group_label: "Size Variation", default_color: "#facc15" },
+  { id: "larger_than_normal", label: "Larger than normal", group: "size_variation", group_label: "Size Variation", default_color: "#facc15" },
+  { id: "broken", label: "Broken", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#2563eb" },
+  { id: "spikey", label: "Spikey", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#2563eb" },
+  { id: "damaged", label: "Damaged", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#2563eb" },
 ];
 
 const GROUP_COLORS_MAP: Record<string, string> = {
-  baseline: "#22c55e",
-  cell_shape: "#ef4444",
-  size_variation: "#eab308",
-  membrane_condition: "#3b82f6",
+  baseline: "#ffffff",
+  cell_shape: "#dc2626",
+  size_variation: "#facc15",
+  membrane_condition: "#2563eb",
 };
 
 const INITIAL_COLORS: Record<string, string> = Object.fromEntries(
   DEFAULT_CATEGORIES.map((c) => [c.id, c.default_color])
 );
 
+const STORAGE_KEYS = {
+  colors: "project_imager_colors_v4",
+  colorMode: "project_imager_color_mode_v1",
+  overlayStyle: "project_imager_overlay_style_v1",
+  markerScale: "project_imager_marker_scale_v1",
+  showLabels: "project_imager_show_labels_v1",
+  showGrid: "project_imager_show_grid_v1",
+} as const;
+
+function loadStoredJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export default function App() {
   const [gpuLabel, setGpuLabel] = useState("Backend starting...");
   const [categories, setCategories] = useState<CategoryMeta[]>(DEFAULT_CATEGORIES);
   const [defaultColors, setDefaultColors] = useState<Record<string, string>>(INITIAL_COLORS);
-  const [colors, setColors] = useState<Record<string, string>>(INITIAL_COLORS);
-  const [colorMode, setColorMode] = useState<"individual" | "group">("individual");
+  const [colors, setColors] = useState<Record<string, string>>(() => ({
+    ...INITIAL_COLORS,
+    ...loadStoredJson<Record<string, string>>(STORAGE_KEYS.colors, {}),
+  }));
+  const [colorMode, setColorMode] = useState<"individual" | "group">(() =>
+    loadStoredJson<"individual" | "group">(STORAGE_KEYS.colorMode, "individual")
+  );
 
   const [replicates, setReplicates] = useState<Replicate[]>([]);
   const [activeReplicate, setActiveReplicate] = useState<Replicate | null>(null);
@@ -57,10 +81,18 @@ export default function App() {
 
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [filterMode, setFilterMode] = useState<FilterMode>("any");
-  const [overlayStyle, setOverlayStyle] = useState<OverlayStyle>("imagej_dot");
-  const [markerScale, setMarkerScale] = useState<number>(1.0);
-  const [showLabels, setShowLabels] = useState(true);
-  const [showGrid, setShowGrid] = useState(true);
+  const [overlayStyle, setOverlayStyle] = useState<OverlayStyle>(() =>
+    loadStoredJson<OverlayStyle>(STORAGE_KEYS.overlayStyle, "imagej_dot")
+  );
+  const [markerScale, setMarkerScale] = useState<number>(() =>
+    loadStoredJson<number>(STORAGE_KEYS.markerScale, 1.0)
+  );
+  const [showLabels, setShowLabels] = useState<boolean>(() =>
+    loadStoredJson<boolean>(STORAGE_KEYS.showLabels, true)
+  );
+  const [showGrid, setShowGrid] = useState<boolean>(() =>
+    loadStoredJson<boolean>(STORAGE_KEYS.showGrid, true)
+  );
   const [tool, setTool] = useState<CanvasTool>("select");
   const [addMarkerLabels, setAddMarkerLabels] = useState<string[]>(["normal", "size_normal"]);
   const [useCellpose, setUseCellpose] = useState(true);
@@ -70,6 +102,12 @@ export default function App() {
   const [finetuning, setFinetuning] = useState(false);
   const [inspectCell, setInspectCell] = useState<CellItem | null>(null);
   const [showExport, setShowExport] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{
+    type: "replicate" | "field";
+    id: number;
+    name: string;
+    detail: string;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Resizable & collapsible panel state (Left, Right, Bottom)
@@ -114,6 +152,27 @@ export default function App() {
 
   const initRan = useRef(false);
 
+  const persistColors = (next: Record<string, string>) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.colors, JSON.stringify(next));
+    } catch {}
+  };
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.colorMode, JSON.stringify(colorMode));
+    } catch {}
+  }, [colorMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.overlayStyle, JSON.stringify(overlayStyle));
+      window.localStorage.setItem(STORAGE_KEYS.markerScale, JSON.stringify(markerScale));
+      window.localStorage.setItem(STORAGE_KEYS.showLabels, JSON.stringify(showLabels));
+      window.localStorage.setItem(STORAGE_KEYS.showGrid, JSON.stringify(showGrid));
+    } catch {}
+  }, [overlayStyle, markerScale, showLabels, showGrid]);
+
   useEffect(() => {
     if (initRan.current) return;
     initRan.current = true;
@@ -123,7 +182,8 @@ export default function App() {
         setGpuLabel(h.gpu.cuda_available ? `CUDA: ${h.gpu.device_name}` : "CPU Mode");
         setCategories(h.categories);
         setDefaultColors(h.default_colors);
-        setColors(h.default_colors);
+        // Merge backend defaults with any user-saved custom colors (never overwrite saved colors!)
+        setColors((prev) => ({ ...h.default_colors, ...prev }));
 
         const { replicates: reps } = await api.listReplicates();
         if (reps.length === 0) {
@@ -192,6 +252,39 @@ export default function App() {
     setFields([]);
     setActiveFieldId(null);
     setCells([]);
+  };
+
+  const requestDeleteReplicate = (id: number) => {
+    const rep = replicates.find((r) => r.id === id);
+    const fCount = rep?.field_count ?? 0;
+    setPendingDelete({
+      type: "replicate",
+      id,
+      name: rep?.name || `Replicate #${id}`,
+      detail: `This will permanently delete this replicate and all ${fCount} field image(s) and labeled RBCs inside it. Tip: Click "Save .zip" first if you want a backup.`,
+    });
+  };
+
+  const requestDeleteField = (id: number) => {
+    const fld = fields.find((f) => f.id === id);
+    const rbcCount = fld?.total_rbcs ?? 0;
+    setPendingDelete({
+      type: "field",
+      id,
+      name: fld?.name || `Field #${id}`,
+      detail: `This will permanently delete "${fld?.name || "this field"}" along with its grid alignment and ${rbcCount} labeled RBC(s). This action cannot be undone.`,
+    });
+  };
+
+  const confirmPendingDelete = async () => {
+    if (!pendingDelete) return;
+    const target = pendingDelete;
+    setPendingDelete(null);
+    if (target.type === "replicate") {
+      await handleDeleteReplicate(target.id);
+    } else {
+      await handleDeleteField(target.id);
+    }
   };
 
   const handleDeleteReplicate = async (id: number) => {
@@ -390,6 +483,26 @@ export default function App() {
     }
   };
 
+  const handleBackupReplicate = async (id: number) => {
+    try {
+      await api.downloadReplicateBackup(id);
+      notify("Replicate backup (.zip) downloaded");
+    } catch (e) {
+      notify(`Backup failed: ${String(e)}`);
+    }
+  };
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const res = await api.importReplicateBackup(file);
+      await refreshReplicates();
+      await loadReplicate(res.replicate.id);
+      notify(`Merged "${res.replicate.name}" (${res.fields_imported} fields, ${res.cells_imported} cells)`);
+    } catch (e) {
+      notify(`Import failed: ${String(e)}`);
+    }
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
       {/* Header */}
@@ -432,7 +545,7 @@ export default function App() {
             {gpuLabel}
           </span>
           <button
-            disabled={!activeReplicate || fields.length === 0}
+            disabled={replicates.length === 0}
             onClick={() => setShowExport(true)}
             className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1.5"
           >
@@ -458,10 +571,12 @@ export default function App() {
                 onToggleCellpose={setUseCellpose}
                 onSelectReplicate={loadReplicate}
                 onCreateReplicate={handleCreateReplicate}
-                onDeleteReplicate={handleDeleteReplicate}
+                onDeleteReplicate={requestDeleteReplicate}
+                onBackupReplicate={handleBackupReplicate}
+                onImportBackup={handleImportBackup}
                 onUploadFiles={handleUploadFiles}
                 onSelectField={loadField}
-                onDeleteField={handleDeleteField}
+                onDeleteField={requestDeleteField}
                 onAnalyzeCurrent={handleAnalyzeCurrent}
                 onAnalyzeAll={handleAnalyzeAll}
               />
@@ -554,13 +669,17 @@ export default function App() {
                 onColorModeChange={(mode) => {
                   setColorMode(mode);
                   if (mode === "group") {
-                    const next: Record<string, string> = {};
-                    for (const c of categories) {
-                      next[c.id] = GROUP_COLORS_MAP[c.group] || c.default_color;
-                    }
-                    setColors(next);
-                  } else {
-                    setColors(defaultColors);
+                    setColors((prev) => {
+                      const next = { ...prev };
+                      for (const grp of ["baseline", "cell_shape", "size_variation", "membrane_condition"]) {
+                        const members = categories.filter((c) => c.group === grp);
+                        if (!members.length) continue;
+                        const grpColor = prev[members[0].id] || GROUP_COLORS_MAP[grp] || members[0].default_color;
+                        for (const m of members) next[m.id] = grpColor;
+                      }
+                      persistColors(next);
+                      return next;
+                    });
                   }
                 }}
                 onGroupColorChange={(group, hex) => {
@@ -569,6 +688,7 @@ export default function App() {
                     for (const c of categories) {
                       if (c.group === group) next[c.id] = hex;
                     }
+                    persistColors(next);
                     return next;
                   });
                 }}
@@ -581,14 +701,22 @@ export default function App() {
                         for (const c of categories) {
                           if (c.group === cat.group) next[c.id] = hex;
                         }
+                        persistColors(next);
                         return next;
                       });
                       return;
                     }
                   }
-                  setColors((prev) => ({ ...prev, [id]: hex }));
+                  setColors((prev) => {
+                    const next = { ...prev, [id]: hex };
+                    persistColors(next);
+                    return next;
+                  });
                 }}
                 onResetColors={() => {
+                  try {
+                    window.localStorage.removeItem(STORAGE_KEYS.colors);
+                  } catch {}
                   setColorMode("individual");
                   setColors(defaultColors);
                 }}
@@ -639,6 +767,10 @@ export default function App() {
         <ExportModal
           replicateId={activeReplicate.id}
           replicateName={activeReplicate.name}
+          activeFieldId={activeField?.id ?? null}
+          activeFieldName={activeField?.name ?? null}
+          totalFields={fields.length}
+          totalReplicates={replicates.length}
           categories={categories}
           colors={colors}
           activeFilters={activeFilters}
@@ -659,6 +791,49 @@ export default function App() {
             })
           }
         />
+      )}
+
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div
+            className="w-full max-w-md bg-slate-900 border border-red-500/50 rounded-xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 bg-red-950/50 border-b border-red-900/60 flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-red-500/20 text-red-400">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-red-200">
+                  Delete {pendingDelete.type === "replicate" ? "Replicate" : "Field"}?
+                </h3>
+                <p className="text-[11px] text-red-300/80 font-medium truncate max-w-[320px]">
+                  {pendingDelete.name}
+                </p>
+              </div>
+            </div>
+            <div className="p-4 text-xs text-slate-300 leading-relaxed">
+              {pendingDelete.detail}
+            </div>
+            <div className="px-4 py-3 bg-slate-950/70 border-t border-slate-800 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setPendingDelete(null)}
+                className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmPendingDelete}
+                className="px-3 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-xs font-semibold text-white shadow-sm transition"
+              >
+                Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {toast && (
