@@ -107,7 +107,7 @@ def _export_xlsx(rep: Dict[str, Any], fields: List[Dict[str, Any]], req: ExportR
     for grp, start_c, end_c in group_spans:
         if grp == "baseline" and start_c == end_c:
             ws.merge_cells(start_row=2, start_column=start_c, end_row=3, end_column=end_c)
-            gcell = ws.cell(row=2, column=start_c, value="Normal")
+            gcell = ws.cell(row=2, column=start_c, value="Red Blood Cells")
         else:
             if end_c > start_c:
                 ws.merge_cells(start_row=2, start_column=start_c, end_row=2, end_column=end_c)
@@ -234,7 +234,7 @@ def _export_docx(rep: Dict[str, Any], fields: List[Dict[str, Any]], req: ExportR
         fill_hex, txt_rgb = group_colors.get(grp, ("F3F4F6", RGBColor(0, 0, 0)))
         if grp == "baseline" and s_idx == e_idx:
             cell = table.cell(0, s_idx).merge(table.cell(1, e_idx))
-            cell.text = "Normal"
+            cell.text = "Red Blood Cells"
         else:
             cell = table.cell(0, s_idx) if s_idx == e_idx else table.cell(0, s_idx).merge(table.cell(0, e_idx))
             cell.text = next((c["group_label"] for c in CATEGORIES if c["group"] == grp), grp)

@@ -14,7 +14,7 @@ for _d in (DATA_DIR, UPLOADS_DIR, CROPS_DIR, MODELS_DIR, EXPORTS_DIR):
 
 # Exact category definitions matching the REPLICATE 1 table
 CATEGORIES: List[Dict[str, str]] = [
-    {"id": "normal", "label": "Normal", "group": "baseline", "group_label": "Baseline", "default_color": "#22c55e"},
+    {"id": "normal", "label": "Red Blood Cells", "group": "baseline", "group_label": "Baseline", "default_color": "#22c55e"},
     # Cell Shape (Red group)
     {"id": "target_cell", "label": "Target Cell", "group": "cell_shape", "group_label": "Cell Shape", "default_color": "#ef4444"},
     {"id": "teardrop_cell", "label": "Teardrop Cell", "group": "cell_shape", "group_label": "Cell Shape", "default_color": "#f97316"},

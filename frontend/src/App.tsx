@@ -19,7 +19,7 @@ import type {
 } from "./types";
 
 const DEFAULT_CATEGORIES: CategoryMeta[] = [
-  { id: "normal", label: "Normal", group: "baseline", group_label: "Baseline", default_color: "#22c55e" },
+  { id: "normal", label: "Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#22c55e" },
   { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#ef4444" },
   { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#f97316" },
   { id: "pencil_shape", label: "Pencil Shape", group: "cell_shape", group_label: "Cell Shape", default_color: "#ec4899" },
