@@ -82,6 +82,34 @@ def init_db() -> None:
             """
         )
     seed_bundled_datasets()
+    backfill_missing_counts()
+
+
+def backfill_missing_counts() -> None:
+    """Ensure existing fields have up-to-date counts_json keys (e.g., abnormal_cells)."""
+    with get_conn() as conn:
+        rows = conn.execute("SELECT id, counts_json FROM fields").fetchall()
+        for r in rows:
+            try:
+                cur = json.loads(r["counts_json"] or "{}")
+            except Exception:
+                cur = {}
+            if "abnormal_cells" in cur:
+                continue
+            cell_rows = conn.execute(
+                "SELECT labels_json, in_roi FROM cells WHERE field_id = ?",
+                (r["id"],),
+            ).fetchall()
+            in_roi_cells = [
+                {"labels": json.loads(c["labels_json"]), "in_roi": bool(c["in_roi"])}
+                for c in cell_rows
+                if c["in_roi"]
+            ]
+            new_counts = compute_counts_from_cells(in_roi_cells)
+            conn.execute(
+                "UPDATE fields SET counts_json = ? WHERE id = ?",
+                (json.dumps(new_counts), r["id"]),
+            )
 
 
 def seed_bundled_datasets() -> None:
@@ -146,15 +174,31 @@ def seed_bundled_datasets() -> None:
             continue
 
 
+ABNORMAL_TRAIT_IDS = {
+    "abnormal_cells",
+    "target_cell",
+    "teardrop_cell",
+    "pencil_shape",
+    "smaller_than_normal",
+    "larger_than_normal",
+    "broken",
+    "spikey",
+    "damaged",
+}
+
+
 def compute_counts_from_cells(cells: List[Dict[str, Any]]) -> Dict[str, int]:
     counts = {cid: 0 for cid in CATEGORY_IDS}
     for cell in cells:
         if not cell.get("in_roi", 1):
             continue
-        labels = cell.get("labels", [])
+        labels = set(cell.get("labels", []))
         for lbl in labels:
-            if lbl in counts:
+            if lbl in counts and lbl != "abnormal_cells":
                 counts[lbl] += 1
+        # Count each unique abnormal cell ONCE in Abnormal Cells (1 cell = 1 count)
+        if any(lbl in ABNORMAL_TRAIT_IDS for lbl in labels):
+            counts["abnormal_cells"] += 1
     return counts
 
 

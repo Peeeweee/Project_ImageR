@@ -44,6 +44,7 @@ const LABEL_PRIORITY = [
   "damaged",
   "smaller_than_normal",
   "larger_than_normal",
+  "abnormal_cells",
   "normal",
   "size_normal",
 ];
@@ -226,6 +227,9 @@ export const CanvasViewer: React.FC<Props> = ({
     if (!inside) return false;
     if (activeFilters.length === 0) return true;
     const set = new Set(c.labels);
+    if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
+      set.add("abnormal_cells");
+    }
     return filterMode === "all"
       ? activeFilters.every((f) => set.has(f))
       : activeFilters.some((f) => set.has(f));

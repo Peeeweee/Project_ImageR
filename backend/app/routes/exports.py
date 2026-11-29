@@ -44,6 +44,8 @@ def _cell_matches_filter(cell_labels: List[str], active_cols: List[str], filter_
     if not active_cols:
         return True
     s = set(cell_labels)
+    if any(lbl in db.ABNORMAL_TRAIT_IDS for lbl in s):
+        s.add("abnormal_cells")
     if filter_mode == "all":
         return all(c in s for c in active_cols)
     return any(c in s for c in active_cols)
@@ -337,6 +339,7 @@ LABEL_PRIORITY = [
     "damaged",
     "smaller_than_normal",
     "larger_than_normal",
+    "abnormal_cells",
     "normal",
     "size_normal",
 ]

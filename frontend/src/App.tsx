@@ -20,6 +20,7 @@ import type {
 
 const DEFAULT_CATEGORIES: CategoryMeta[] = [
   { id: "normal", label: "Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#ffffff" },
+  { id: "abnormal_cells", label: "Abnormal Cells", group: "baseline", group_label: "Baseline", default_color: "#a855f7" },
   { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
   { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
   { id: "pencil_shape", label: "Pencil Shape", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
@@ -240,6 +241,9 @@ export default function App() {
       ? inRoiCells.length
       : inRoiCells.filter((c) => {
           const s = new Set(c.labels);
+          if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
+            s.add("abnormal_cells");
+          }
           return filterMode === "all"
             ? activeFilters.every((f) => s.has(f))
             : activeFilters.some((f) => s.has(f));
@@ -671,7 +675,7 @@ export default function App() {
                   if (mode === "group") {
                     setColors((prev) => {
                       const next = { ...prev };
-                      for (const grp of ["baseline", "cell_shape", "size_variation", "membrane_condition"]) {
+                      for (const grp of ["cell_shape", "size_variation", "membrane_condition"]) {
                         const members = categories.filter((c) => c.group === grp);
                         if (!members.length) continue;
                         const grpColor = prev[members[0].id] || GROUP_COLORS_MAP[grp] || members[0].default_color;
