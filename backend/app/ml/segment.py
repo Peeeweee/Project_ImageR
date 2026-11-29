@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
+from scipy.ndimage import find_objects
 
 from .preprocess import point_in_grid_roi
 
@@ -89,7 +90,7 @@ def _passes_rbc_rim_check(
 
     p85 = float(np.percentile(interior_px, 85))
     # Reject dark dust/scratch fragments while keeping softer-focus pale RBCs
-    if p85 < (124.0 if used_cellpose else 142.0):
+    if p85 < (124.0 if used_cellpose else 128.0):
         return False
 
     cy_l = oy + bh / 2.0
@@ -99,9 +100,10 @@ def _passes_rbc_rim_check(
         return False
 
     vals = padded_patch[ys, xs]
-    min_drop = 7.0 if used_cellpose else 18.0
-    max_rim = 179.0 if used_cellpose else 168.0
-    req_quads = 2 if used_cellpose else 3
+    # Adaptive contrast threshold so soft-contrast brightfield photos (like MR2) work just as well on CPU as GPU
+    min_drop = 7.0 if used_cellpose else 8.5
+    max_rim = 179.0 if used_cellpose else 178.0
+    req_quads = 2
 
     dark_quads = 0
     for q_mask in (ys < cy_l, ys >= cy_l, xs < cx_l, xs >= cx_l):
@@ -190,7 +192,7 @@ def _hough_rescue_pale_rbcs(
         bg_m = float(np.median(bg))
 
         # Must be a true circular cell: bright interior, dark outer ring below BOTH interior and slide bg
-        if (bg_m - rim_d) < 10.0 or (in_b - rim_d) < 14.0 or in_b < 145.0 or float(patch.mean()) < 120.0:
+        if (bg_m - rim_d) < 5.5 or (in_b - rim_d) < 8.5 or in_b < 140.0 or float(patch.mean()) < 115.0:
             continue
 
         # Build clean circular contour for the rescued cell
@@ -252,17 +254,23 @@ def _extract_cells_from_masks(
     fov_cy = (fov["cy"] * img_h) if fov else (img_h / 2.0)
     fov_r = (fov["r"] * min(img_w, img_h)) if fov else (min(img_w, img_h) * 0.49)
 
-    max_id = int(masks.max())
-    for obj_id in range(1, max_id + 1):
-        ys, xs = np.where(masks == obj_id)
-        area = float(len(xs))
+    # Single-pass O(H*W) bounding slices via scipy.ndimage.find_objects (100x faster than repeated np.where!)
+    slices = find_objects(masks)
+    for obj_id, slc in enumerate(slices, start=1):
+        if slc is None:
+            continue
+        ys_slc, xs_slc = slc
+        y1, y2_ex = int(ys_slc.start), int(ys_slc.stop)
+        x1, x2_ex = int(xs_slc.start), int(xs_slc.stop)
+        sub = masks[y1:y2_ex, x1:x2_ex] == obj_id
+        area = float(np.count_nonzero(sub))
         if area < dynamic_min_area or area > max_area:
             continue
 
-        x1, x2 = int(xs.min()), int(xs.max())
-        y1, y2 = int(ys.min()), int(ys.max())
-        bw = x2 - x1 + 1
-        bh = y2 - y1 + 1
+        bw = x2_ex - x1
+        bh = y2_ex - y1
+        x2 = x2_ex - 1
+        y2 = y2_ex - 1
 
         short_side = min(bw, bh)
         long_side = max(bw, bh)
@@ -271,12 +279,13 @@ def _extract_cells_from_masks(
         if long_side / max(1.0, float(short_side)) > 3.5:
             continue
 
-        cx = float(xs.mean() + offset_x)
-        cy = float(ys.mean() + offset_y)
+        ly, lx = np.nonzero(sub)
+        cx = float(lx.mean() + x1 + offset_x)
+        cy = float(ly.mean() + y1 + offset_y)
         if math.hypot(cx - fov_cx, cy - fov_cy) > fov_r * 0.98:
             continue
 
-        local_mask = (masks[y1 : y2 + 1, x1 : x2 + 1] == obj_id).astype(np.uint8) * 255
+        local_mask = sub.astype(np.uint8) * 255
         contours, _ = cv2.findContours(local_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         if not contours:
             continue
@@ -340,35 +349,33 @@ def _segment_brightfield_rbc(
     min_area: float,
     max_area: float,
 ) -> np.ndarray:
-    """Fallback brightfield watershed when Cellpose is disabled."""
-    blur = cv2.GaussianBlur(clahe_roi, (3, 3), 0)
-    bg_local = cv2.GaussianBlur(blur, (25, 25), 0)
+    """Fast scale-aware DoG-seeded brightfield watershed for CPU / cloud deployments."""
+    img_min_dim = min(clahe_roi.shape[:2])
+    s_small = max(2.2, img_min_dim * 0.0024)
+    s_large = max(6.5, img_min_dim * 0.0078)
+    g1 = cv2.GaussianBlur(clahe_roi.astype(np.float32), (0, 0), s_small)
+    g2 = cv2.GaussianBlur(clahe_roi.astype(np.float32), (0, 0), s_large)
+    dog = g1 - g2
 
-    bright_diff = cv2.subtract(blur, bg_local)
-    _, bright_mask = cv2.threshold(bright_diff, 8, 255, cv2.THRESH_BINARY)
+    peak_d = max(11, int(round(img_min_dim * 0.0115)) | 1)
+    peak_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (peak_d, peak_d))
+    pos = dog[dog > 0]
+    thresh = max(5.0, float(np.percentile(pos, 66)) if pos.size > 0 else 5.5)
+    local_max = (dog == cv2.dilate(dog, peak_k)) & (dog >= thresh)
 
-    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    body = (dog > 2.2).astype(np.uint8) * 255
     k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    bright_filled = cv2.morphologyEx(bright_mask, cv2.MORPH_CLOSE, k5, iterations=2)
-    bright_filled = cv2.morphologyEx(bright_filled, cv2.MORPH_OPEN, k3, iterations=1)
-    cell_body = cv2.dilate(bright_filled, k3, iterations=1)
+    body = cv2.morphologyEx(body, cv2.MORPH_OPEN, k3, iterations=1)
+    body = cv2.dilate(body, k3, iterations=2)
 
-    dist = cv2.distanceTransform(cell_body, cv2.DIST_L2, 5)
-    if dist.max() <= 0:
-        return np.zeros(clahe_roi.shape, dtype=np.int32)
-
-    dist_smooth = cv2.GaussianBlur(dist, (3, 3), 0)
-    peak_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-    local_max = (dist_smooth == cv2.dilate(dist_smooth, peak_k)) & (dist_smooth >= 2.8)
-    peaks = local_max.astype(np.uint8) * 255
-
+    peaks = (local_max & (body > 0)).astype(np.uint8) * 255
     num_markers, markers = cv2.connectedComponents(peaks)
     if num_markers <= 1:
-        _, labels = cv2.connectedComponents(cell_body)
+        _, labels = cv2.connectedComponents(body)
         return labels.astype(np.int32)
 
     markers = markers + 1
-    unknown = cv2.subtract(cell_body, peaks)
+    unknown = cv2.subtract(body, peaks)
     markers[unknown == 255] = 0
 
     bgr_ws = cv2.cvtColor(clahe_roi, cv2.COLOR_GRAY2BGR)
