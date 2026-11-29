@@ -1,0 +1,14 @@
+.git
+backend/.venv
+backend/__pycache__
+**/__pycache__
+frontend/node_modules
+frontend/dist
+data/uploads
+data/training_crops
+data/exports
+data/gold_dataset
+data/chula_rbc12
+data/project_imager.db
+sample_images
+*.ps1
