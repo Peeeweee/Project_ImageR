@@ -1,0 +1,20 @@
+# Python & Node artifacts
+backend/.venv/
+**/__pycache__/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+
+# Local runtime & large training datasets (keep saved_datasets/ and data/models/!)
+data/uploads/
+data/training_crops/
+data/exports/
+data/gold_dataset/
+data/chula_rbc12/
+data/project_imager.db
+sample_images/
+
+# Local Windows helper executables & monitors
+cloudflared.exe
+monitor_download.ps1
+download_cellpose.ps1
