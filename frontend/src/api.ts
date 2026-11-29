@@ -1,0 +1,161 @@
+import type { CategoryMeta, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle, Replicate } from "./types";
+
+const BASE = "/api";
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+      ...(init?.headers || {}),
+    },
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `HTTP ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  health: () =>
+    req<{
+      status: string;
+      gpu: { cuda_available: boolean; device_name: string };
+      categories: CategoryMeta[];
+      default_colors: Record<string, string>;
+    }>("/health"),
+
+  listReplicates: () => req<{ replicates: Replicate[] }>("/replicates"),
+
+  createReplicate: (name: string, grid_rows = 4, grid_cols = 4) =>
+    req<{ replicate: Replicate }>("/replicates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, grid_rows, grid_cols }),
+    }),
+
+  getReplicate: (id: number) =>
+    req<{ replicate: Replicate; fields: FieldItem[] }>(`/replicates/${id}`),
+
+  deleteReplicate: (id: number) =>
+    req<{ deleted: boolean }>(`/replicates/${id}`, { method: "DELETE" }),
+
+  uploadFields: async (replicateId: number, files: File[], gridRows: number, gridCols: number) => {
+    const fd = new FormData();
+    for (const f of files) fd.append("files", f);
+    fd.append("grid_rows", String(gridRows));
+    fd.append("grid_cols", String(gridCols));
+    return req<{ uploaded: FieldItem[]; count: number }>(`/replicates/${replicateId}/upload`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+
+  getField: (fieldId: number) =>
+    req<{ field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}`),
+
+  fieldImageUrl: (fieldId: number) => `${BASE}/fields/${fieldId}/image`,
+
+  deleteField: (fieldId: number) =>
+    req<{ deleted: boolean }>(`/fields/${fieldId}`, { method: "DELETE" }),
+
+  updateGrid: (
+    fieldId: number,
+    grid_rows: number,
+    grid_cols: number,
+    grid_roi: GridROI,
+    apply_to_replicate = false
+  ) =>
+    req<{ field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/grid`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grid_rows, grid_cols, grid_roi, apply_to_replicate }),
+    }),
+
+  analyzeField: (
+    fieldId: number,
+    opts: {
+      use_cellpose?: boolean;
+      diameter_px?: number | null;
+      small_threshold?: number;
+      large_threshold?: number;
+    } = {}
+  ) =>
+    req<{ field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(opts),
+    }),
+
+  analyzeReplicateAll: (
+    replicateId: number,
+    opts: { use_cellpose?: boolean; small_threshold?: number; large_threshold?: number } = {}
+  ) =>
+    req<{ fields: FieldItem[]; count: number }>(`/replicates/${replicateId}/analyze-all`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(opts),
+    }),
+
+  updateCell: (cellId: number, labels: string[], is_verified = true) =>
+    req<{ cell: CellItem; field: FieldItem }>(`/cells/${cellId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ labels, is_verified, save_training_crop: true }),
+    }),
+
+  addManualCell: (fieldId: number, cx: number, cy: number, labels: string[], radius_px = 10) =>
+    req<{ cell: CellItem; field: FieldItem }>(`/fields/${fieldId}/cells`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cx, cy, labels, radius_px }),
+    }),
+
+  deleteCell: (cellId: number) =>
+    req<{ deleted: boolean; field: FieldItem }>(`/cells/${cellId}`, { method: "DELETE" }),
+
+  finetuneModel: () =>
+    req<{ status: string; sample_count: number; message?: string; final_loss?: number; device?: string }>(
+      "/ml/finetune",
+      { method: "POST" }
+    ),
+
+  resetModel: () =>
+    req<{ status: string; message: string }>("/ml/reset", { method: "POST" }),
+
+  exportReport: async (payload: {
+    replicate_id: number;
+    format: "xlsx" | "docx" | "csv" | "json" | "png_zip";
+    mode: "whole" | "selective";
+    selected_categories: string[];
+    include_total: boolean;
+    colors: Record<string, string>;
+    filter_mode: FilterMode;
+    overlay_style: OverlayStyle;
+    show_labels: boolean;
+    show_grid: boolean;
+    marker_scale: number;
+  }) => {
+    const res = await fetch(`${BASE}/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const m = cd.match(/filename="([^"]+)"/);
+    const filename = m ? m[1] : `export.${payload.format === "png_zip" ? "zip" : payload.format}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+};
