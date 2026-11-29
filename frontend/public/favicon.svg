@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131a2c" />
+      <stop offset="100%" stop-color="#080b12" />
+    </linearGradient>
+    <radialGradient id="rbcOuter" cx="44%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#fb7185" />
+      <stop offset="55%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </radialGradient>
+    <radialGradient id="rbcInner" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0c1220" stop-opacity="0.72" />
+      <stop offset="70%" stop-color="#991b1b" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="cyanGlow" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Smooth Curved Squircle Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+
+  <!-- Minimalist Optical Aperture / Hemocytometer Corner Brackets -->
+  <path d="M13 21V16C13 14.343 14.343 13 16 13H21" stroke="url(#cyanGlow)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <path d="M43 13H48C49.657 13 51 14.343 51 16V21" stroke="url(#cyanGlow)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <path d="M51 43V48C51 49.657 49.657 51 48 51H43" stroke="url(#cyanGlow)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <path d="M21 51H16C14.343 51 13 49.657 13 48V43" stroke="url(#cyanGlow)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+
+  <!-- Biconcave Red Blood Cell Disc -->
+  <circle cx="32" cy="32" r="15.5" fill="url(#rbcOuter)" />
+  <circle cx="32" cy="32" r="8.2" fill="url(#rbcInner)" />
+  <circle cx="32" cy="32" r="15.5" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+
+  <!-- Precision ImageJ Center Reticle + Cyan Focal Point -->
+  <path d="M32 24.5V28M32 36V39.5M24.5 32H28M36 32H39.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.9" />
+  <circle cx="32" cy="32" r="2.6" fill="#38bdf8" stroke="#ffffff" stroke-width="1.2" />
+</svg>

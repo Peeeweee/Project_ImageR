@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Cpu, Download, Microscope, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
+import { AlertTriangle, Cpu, Download, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
 import { api } from "./api";
 import { CanvasViewer } from "./components/CanvasViewer";
 import { CellInspectModal } from "./components/CellInspectModal";
@@ -511,10 +511,12 @@ export default function App() {
     <div className="h-screen w-screen flex flex-col p-2.5 gap-2.5 text-zinc-100 overflow-hidden">
       {/* Floating HeroUI Glass Header */}
       <header className="h-12 px-4 hero-surface rounded-2xl flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-cyan-400/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
-            <Microscope className="w-4 h-4 text-cyan-300" />
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src="/favicon.svg"
+            alt="Project Imager"
+            className="w-7 h-7 rounded-xl shadow-md shadow-cyan-500/15 shrink-0"
+          />
           <span className="font-bold text-sm tracking-tight text-white">Project Imager</span>
           {activeReplicate && (
             <div className="hidden md:flex items-center gap-1.5 text-xs text-zinc-400 bg-white/[0.04] px-2.5 py-1 rounded-full border border-white/[0.06]">
