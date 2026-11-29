@@ -1,0 +1,60 @@
+from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, Field
+
+
+class ReplicateCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    grid_rows: int = Field(4, ge=1, le=20)
+    grid_cols: int = Field(4, ge=1, le=20)
+
+
+class ReplicateUpdate(BaseModel):
+    name: Optional[str] = None
+    grid_rows: Optional[int] = Field(None, ge=1, le=20)
+    grid_cols: Optional[int] = Field(None, ge=1, le=20)
+
+
+class GridROI(BaseModel):
+    x: float  # normalized [0..1] top-left x of grid box
+    y: float  # normalized [0..1] top-left y of grid box
+    width: float  # normalized [0..1]
+    height: float  # normalized [0..1]
+    angle_deg: float = 0.0  # rotation in degrees
+    l_rule: bool = True  # hemocytometer L-rule (include top/left, exclude bottom/right)
+
+
+class FieldGridUpdate(BaseModel):
+    grid_rows: int = Field(4, ge=1, le=20)
+    grid_cols: int = Field(4, ge=1, le=20)
+    grid_roi: GridROI
+    apply_to_replicate: bool = False
+
+
+class AnalyzeRequest(BaseModel):
+    use_cellpose: bool = True
+    diameter_px: Optional[float] = None  # None = auto-estimate
+    small_threshold: float = 0.85
+    large_threshold: float = 1.15
+    min_cell_area_px: float = 35.0
+    max_cell_area_px: float = 4500.0
+
+
+class CellLabelUpdate(BaseModel):
+    labels: List[str]
+    is_verified: bool = True
+    save_training_crop: bool = True
+
+
+class ExportRequest(BaseModel):
+    replicate_id: int
+    format: str = Field("xlsx", pattern="^(xlsx|docx|csv|json|png_zip)$")
+    mode: str = Field("whole", pattern="^(whole|selective)$")
+    selected_categories: List[str] = Field(default_factory=list)
+    include_total: bool = True
+    colors: Dict[str, str] = Field(default_factory=dict)
+    filter_mode: str = Field("any", pattern="^(any|all)$")
+    overlay_style: str = Field("imagej_dot", pattern="^(imagej_dot|imagej_crosshair|outline|mask|bbox)$")
+    show_labels: bool = True
+    show_grid: bool = True
+    marker_scale: float = Field(1.0, ge=0.4, le=2.5)
+    field_ids: Optional[List[int]] = None
