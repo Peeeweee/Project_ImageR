@@ -610,67 +610,71 @@ export const CanvasViewer: React.FC<Props> = ({
   }, []);
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-950">
-      {/* Top Toolbar */}
-      <div className="h-11 px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 overflow-x-auto">
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => onToolChange("select")}
-            className={`px-2 py-1 rounded text-xs flex items-center gap-1 ${tool === "select" ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
-          >
-            <MousePointer2 className="w-3.5 h-3.5" />
-            Inspect
-          </button>
-          <button
-            disabled={gridLocked}
-            onClick={() => onToolChange("grid")}
-            className={`px-2 py-1 rounded text-xs flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${tool === "grid" && !gridLocked ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
-            title={gridLocked ? "Unlock the grid first to move or resize it" : "Drag corners or inside grid to align"}
-          >
-            <Grid3X3 className="w-3.5 h-3.5" />
-            Align Grid
-          </button>
-          <button
-            onClick={() => onToolChange("add_marker")}
-            className={`px-2 py-1 rounded text-xs flex items-center gap-1 ${tool === "add_marker" ? "bg-emerald-600 text-white font-semibold" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
-            title="Easy Manual Label: Left-click to stamp/relabel, Right-click any marker to delete, Keys 1-9 switch class"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            Manual Label
-          </button>
-          <label className="flex items-center gap-1 text-[11px] text-slate-300 ml-1 cursor-pointer select-none" title="Show or hide the counting grid overlay (also applies to image export)">
+    <div className="flex-1 flex flex-col min-w-0 min-h-0 gap-2">
+      {/* Floating HeroUI Curved Toolbar Dock */}
+      <div className="px-3 py-1.5 hero-surface rounded-2xl flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-full border border-white/[0.07]">
+            <button
+              onClick={() => onToolChange("select")}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "select" ? "bg-cyan-500 text-white shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+                }`}
+            >
+              <MousePointer2 className="w-3.5 h-3.5" />
+              Inspect
+            </button>
+            <button
+              disabled={gridLocked}
+              onClick={() => onToolChange("grid")}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all ${tool === "grid" && !gridLocked ? "bg-cyan-500 text-white shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+                }`}
+              title={gridLocked ? "Unlock the grid first to move or resize it" : "Drag corners or inside grid to align"}
+            >
+              <Grid3X3 className="w-3.5 h-3.5" />
+              Align Grid
+            </button>
+            <button
+              onClick={() => onToolChange("add_marker")}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "add_marker" ? "bg-emerald-500 text-white font-semibold shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+                }`}
+              title="Easy Manual Label: Left-click to stamp/relabel, Right-click any marker to delete, Keys 1-9 switch class"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              Manual Label
+            </button>
+          </div>
+          <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 ml-1 cursor-pointer select-none px-2 py-1 rounded-full bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] transition" title="Show or hide the counting grid overlay (also applies to image export)">
             <input
               type="checkbox"
               checked={showGrid}
               onChange={(e) => onShowGridChange(e.target.checked)}
               className="accent-cyan-500"
             />
-            Show Grid
+            Grid
           </label>
         </div>
 
         {/* NxN Grid Controls */}
         <div className="flex items-center gap-1.5 text-xs">
-          {GRID_PRESETS.map((p) => (
-            <button
-              key={p.label}
-              disabled={gridLocked}
-              onClick={() => {
-                setGridRows(p.r);
-                setGridCols(p.c);
-                if (field) onSaveGrid(p.r, p.c, roi, false);
-              }}
-              className={`px-1.5 py-0.5 rounded border text-[11px] disabled:opacity-40 disabled:cursor-not-allowed ${gridRows === p.r && gridCols === p.c
-                ? "bg-cyan-600/30 border-cyan-500 text-cyan-200"
-                : "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
-                }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-full border border-white/[0.07]">
+            {GRID_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                disabled={gridLocked}
+                onClick={() => {
+                  setGridRows(p.r);
+                  setGridCols(p.c);
+                  if (field) onSaveGrid(p.r, p.c, roi, false);
+                }}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all ${gridRows === p.r && gridCols === p.c
+                  ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40"
+                  : "text-zinc-400 hover:text-white"
+                  }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           <input
             type="number"
             min={1}
@@ -682,9 +686,9 @@ export const CanvasViewer: React.FC<Props> = ({
               setGridRows(v);
               if (field) onSaveGrid(v, gridCols, roi, false);
             }}
-            className="w-10 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-[11px] disabled:opacity-40"
+            className="w-10 bg-white/[0.04] border border-white/[0.08] rounded-full px-1 py-0.5 text-center text-[11px] font-mono disabled:opacity-40"
           />
-          <span className="text-slate-500">×</span>
+          <span className="text-zinc-500">×</span>
           <input
             type="number"
             min={1}
@@ -696,9 +700,9 @@ export const CanvasViewer: React.FC<Props> = ({
               setGridCols(v);
               if (field) onSaveGrid(gridRows, v, roi, false);
             }}
-            className="w-10 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-[11px] disabled:opacity-40"
+            className="w-10 bg-white/[0.04] border border-white/[0.08] rounded-full px-1 py-0.5 text-center text-[11px] font-mono disabled:opacity-40"
           />
-          <label className="flex items-center gap-1 text-[11px] text-slate-400 ml-1" title="Rotate grid (degrees)">
+          <label className="flex items-center gap-1 text-[11px] text-zinc-400 ml-0.5" title="Rotate grid (degrees)">
             <RotateCw className="w-3 h-3" />
             <input
               type="range"
@@ -714,10 +718,10 @@ export const CanvasViewer: React.FC<Props> = ({
               onTouchEnd={(e) => {
                 if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
               }}
-              className="w-14 accent-cyan-500 disabled:opacity-40"
+              className="w-14 accent-cyan-400 disabled:opacity-40"
             />
           </label>
-          <label className="flex items-center gap-1 text-[11px] text-slate-400">
+          <label className="flex items-center gap-1 text-[11px] text-zinc-400 cursor-pointer">
             <input
               type="checkbox"
               disabled={gridLocked}
@@ -734,20 +738,20 @@ export const CanvasViewer: React.FC<Props> = ({
           <button
             disabled={!field}
             onClick={toggleGridLock}
-            className={`px-2 py-1 rounded text-[11px] font-medium border flex items-center gap-1 transition ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1 transition-all ${
               gridLocked
-                ? "bg-amber-500/20 border-amber-400 text-amber-300 hover:bg-amber-500/30"
-                : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
+                ? "bg-amber-500/20 ring-1 ring-amber-400/50 text-amber-200 hover:bg-amber-500/30"
+                : "bg-white/[0.05] border border-white/[0.08] text-zinc-300 hover:bg-white/[0.1]"
             }`}
             title={gridLocked ? "Grid is locked in place — click to unlock" : "Save & lock grid position so it cannot be accidentally moved"}
           >
             {gridLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-            {gridLocked ? "Locked" : "Lock Grid"}
+            {gridLocked ? "Locked" : "Lock"}
           </button>
           <button
             disabled={!field}
             onClick={() => onSaveGrid(gridRows, gridCols, roi, false)}
-            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-300 border border-slate-700 flex items-center gap-1"
+            className="px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] text-[11px] text-cyan-300 border border-white/[0.08] flex items-center gap-1 transition"
           >
             <Save className="w-3 h-3" />
             Save
@@ -755,31 +759,17 @@ export const CanvasViewer: React.FC<Props> = ({
           <button
             disabled={!field}
             onClick={() => onSaveGrid(gridRows, gridCols, roi, true)}
-            className="px-2 py-1 rounded bg-cyan-700 hover:bg-cyan-600 text-[11px] text-white"
+            className="px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 ring-1 ring-cyan-400/40 text-[11px] font-medium text-cyan-200 transition"
           >
             Apply All
           </button>
         </div>
-
-        {/* Zoom Controls */}
-        <div className="flex items-center gap-1">
-          <button onClick={() => setZoom((z) => Math.max(0.15, z * 0.85))} className="p-1 bg-slate-800 hover:bg-slate-700 rounded">
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <span className="text-[11px] w-10 text-center text-slate-400">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom((z) => Math.min(6, z * 1.15))} className="p-1 bg-slate-800 hover:bg-slate-700 rounded">
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={() => fitToView()} className="p-1 bg-slate-800 hover:bg-slate-700 rounded" title="Fit to screen">
-            <Maximize2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
 
-      {/* Easy Manual Labeling Quick-Bar (faster than ImageJ!) */}
+      {/* Floating Manual Labeling Pill Bar */}
       {tool === "add_marker" && (
-        <div className="px-3 py-1.5 bg-emerald-950/80 border-b border-emerald-700/60 flex items-center gap-2 overflow-x-auto text-[11px]">
-          <span className="font-bold text-emerald-300 shrink-0">Manual Stamp (Left-Click: Stamp/Paint • Right-Click: Delete):</span>
+        <div className="px-3.5 py-2 hero-surface rounded-2xl border-emerald-500/30 flex items-center gap-2 overflow-x-auto text-[11px] shrink-0">
+          <span className="font-semibold text-emerald-300 shrink-0">Stamp Mode:</span>
           {categories.map((cat, idx) => {
             const on = addMarkerLabels.includes(cat.id);
             const hex = colors[cat.id] || cat.default_color;
@@ -788,31 +778,33 @@ export const CanvasViewer: React.FC<Props> = ({
               <button
                 key={cat.id}
                 onClick={(e) => (e.ctrlKey || e.metaKey ? onToggleAddMarkerLabel(cat.id) : onSetAddMarkerLabels([cat.id]))}
-                className={`px-2 py-0.5 rounded-full border flex items-center gap-1.5 shrink-0 transition ${on
-                  ? "bg-slate-900 border-white text-white font-semibold shadow"
-                  : "bg-slate-900/50 border-slate-700 text-slate-300 hover:border-slate-500"
+                className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0 transition-all ${on
+                  ? "bg-white/[0.14] ring-1 ring-white/60 text-white font-semibold shadow-sm"
+                  : "bg-white/[0.04] border border-white/[0.07] text-zinc-300 hover:bg-white/[0.08]"
                   }`}
                 title="Click to select label (Ctrl+Click to multi-stamp). Hotkey: press number key."
               >
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: hex }} />
+                <span className="w-2.5 h-2.5 rounded-full ring-1 ring-white/30" style={{ backgroundColor: hex }} />
                 <span>{cat.label}</span>
-                <kbd className="text-[9px] text-slate-400 bg-slate-800 px-1 rounded">{keyHint}</kbd>
+                <kbd className="text-[9px] font-mono text-zinc-400 bg-black/30 px-1.5 py-0.2 rounded-full">{keyHint}</kbd>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Main Canvas Area */}
+      {/* Curved Dot-Matrix Canvas Stage */}
       <div
         ref={containerRef}
-        className={`flex-1 relative overflow-hidden select-none ${tool === "add_marker" ? "cursor-crosshair" : tool === "grid" ? "cursor-move" : "cursor-grab"
+        className={`flex-1 relative overflow-hidden select-none rounded-2xl canvas-dots border border-white/[0.08] shadow-inner ${tool === "add_marker" ? "cursor-crosshair" : tool === "grid" && !gridLocked ? "cursor-move" : "cursor-grab"
           }`}
       >
         {!field && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 text-sm gap-2">
-            <Crosshair className="w-10 h-10 text-slate-700" />
-            <div>Select or upload a microscope field to start counting RBCs</div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 text-sm gap-2.5">
+            <div className="w-14 h-14 rounded-3xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-center">
+              <Crosshair className="w-7 h-7 text-zinc-600" />
+            </div>
+            <div className="font-medium text-zinc-400">Select or upload a microscope field to start counting RBCs</div>
           </div>
         )}
         <canvas
@@ -823,17 +815,49 @@ export const CanvasViewer: React.FC<Props> = ({
           onMouseLeave={handleMouseUp}
           onContextMenu={handleContextMenu}
         />
-        {field && field.status === "analyzed" && (
-          <div className="absolute bottom-2 left-2 bg-slate-900/90 border border-slate-700 rounded px-2.5 py-1 text-[11px] text-slate-300 flex items-center gap-3">
+
+        {/* Floating Bottom-Left Status Pill */}
+        {field && (field.status === "analyzed" || field.total_rbcs > 0) && (
+          <div className="absolute bottom-3 left-3 hero-surface rounded-full px-3.5 py-1.5 text-[11px] text-zinc-300 flex items-center gap-3">
             <span>
-              Total RBCs: <strong className="text-emerald-400">{field.total_rbcs}</strong>
+              Total RBCs: <strong className="text-emerald-300 font-mono">{field.total_rbcs}</strong>
             </span>
-            <span>
-              Engine: <strong className="text-cyan-300">{field.model_used}</strong>
-            </span>
-            {field.analysis_time_ms != null && <span>{field.analysis_time_ms} ms</span>}
+            {field.model_used && (
+              <span className="text-zinc-500">
+                • <span className="text-cyan-300 font-medium">{field.model_used}</span>
+              </span>
+            )}
+            {field.analysis_time_ms != null && field.analysis_time_ms > 0 && (
+              <span className="font-mono text-zinc-400">{field.analysis_time_ms} ms</span>
+            )}
           </div>
         )}
+
+        {/* Floating Bottom-Right Zoom Pill */}
+        <div className="absolute bottom-3 right-3 hero-surface rounded-full p-1 flex items-center gap-0.5">
+          <button
+            onClick={() => setZoom((z) => Math.max(0.15, z * 0.85))}
+            className="p-1.5 hover:bg-white/[0.08] rounded-full text-zinc-300 transition"
+            title="Zoom out"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <span className="text-[11px] font-mono w-11 text-center text-zinc-300">{Math.round(zoom * 100)}%</span>
+          <button
+            onClick={() => setZoom((z) => Math.min(6, z * 1.15))}
+            className="p-1.5 hover:bg-white/[0.08] rounded-full text-zinc-300 transition"
+            title="Zoom in"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => fitToView()}
+            className="p-1.5 hover:bg-white/[0.08] rounded-full text-zinc-300 transition"
+            title="Fit to screen"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

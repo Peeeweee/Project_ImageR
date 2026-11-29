@@ -508,50 +508,61 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
-      {/* Header */}
-      <header className="h-12 px-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Microscope className="w-5 h-5 text-cyan-400" />
-          <span className="font-bold text-sm tracking-tight">Project Imager</span>
-          <span className="text-xs text-slate-500 hidden sm:inline">
-            RBC Hemocytometer Detection • Multi-Label Morphology • ImageJ Counter
-          </span>
+    <div className="h-screen w-screen flex flex-col p-2.5 gap-2.5 text-zinc-100 overflow-hidden">
+      {/* Floating HeroUI Glass Header */}
+      <header className="h-12 px-4 hero-surface rounded-2xl flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-cyan-400/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
+            <Microscope className="w-4 h-4 text-cyan-300" />
+          </div>
+          <span className="font-bold text-sm tracking-tight text-white">Project Imager</span>
+          {activeReplicate && (
+            <div className="hidden md:flex items-center gap-1.5 text-xs text-zinc-400 bg-white/[0.04] px-2.5 py-1 rounded-full border border-white/[0.06]">
+              <span className="text-zinc-200 font-medium truncate max-w-[160px]">{activeReplicate.name}</span>
+              {activeField && (
+                <>
+                  <span className="text-zinc-600">/</span>
+                  <span className="text-cyan-300 font-medium">{activeField.name}</span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Quick Panel Show/Hide Toggles */}
-          <div className="flex items-center gap-1 bg-slate-950/70 p-0.5 rounded border border-slate-800">
+          {/* Segmented Pill Panel Toggles */}
+          <div className="flex items-center gap-0.5 bg-white/[0.04] p-1 rounded-full border border-white/[0.07]">
             <button
               onClick={() => setShowLeft((v) => !v)}
-              className={`p-1 rounded transition ${showLeft ? "bg-cyan-600/30 text-cyan-300" : "text-slate-500 hover:text-slate-300"}`}
+              className={`p-1.5 rounded-full transition-all ${showLeft ? "bg-cyan-500/25 text-cyan-300 shadow-sm" : "text-zinc-500 hover:text-zinc-200"}`}
               title="Toggle Left Replicates & Fields Panel"
             >
               <PanelLeft className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setShowBottom((v) => !v)}
-              className={`p-1 rounded transition ${showBottom ? "bg-cyan-600/30 text-cyan-300" : "text-slate-500 hover:text-slate-300"}`}
+              className={`p-1.5 rounded-full transition-all ${showBottom ? "bg-cyan-500/25 text-cyan-300 shadow-sm" : "text-zinc-500 hover:text-zinc-200"}`}
               title="Toggle Bottom Replicate Summary Table"
             >
               <PanelBottom className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setShowRight((v) => !v)}
-              className={`p-1 rounded transition ${showRight ? "bg-cyan-600/30 text-cyan-300" : "text-slate-500 hover:text-slate-300"}`}
+              className={`p-1.5 rounded-full transition-all ${showRight ? "bg-cyan-500/25 text-cyan-300 shadow-sm" : "text-zinc-500 hover:text-zinc-200"}`}
               title="Toggle Right Filter & Color Studio Panel"
             >
               <PanelRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="text-[11px] px-2 py-1 rounded bg-slate-800 border border-slate-700 text-cyan-300 flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5" />
+          <span className="hidden sm:flex text-[11px] px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-cyan-200 items-center gap-1.5 font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <Cpu className="w-3 h-3 text-cyan-400" />
             {gpuLabel}
           </span>
           <button
             disabled={replicates.length === 0}
             onClick={() => setShowExport(true)}
-            className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 disabled:opacity-40 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 transition-all active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />
             Export
@@ -559,7 +570,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* Workspace Body with Draggable / Resizable Splitters */}
+      {/* Floating Islands Workspace Body */}
       <div className="flex-1 flex min-h-0">
         {showLeft && (
           <>
@@ -587,9 +598,11 @@ export default function App() {
             </div>
             <div
               onMouseDown={(e) => startResize("left", e)}
-              className="w-1.5 shrink-0 cursor-col-resize bg-slate-800/70 hover:bg-cyan-500/80 transition-colors"
+              className="group w-2.5 shrink-0 cursor-col-resize flex items-center justify-center"
               title="Drag to resize left panel"
-            />
+            >
+              <div className="w-1 h-10 rounded-full bg-white/10 group-hover:bg-cyan-400/80 group-hover:h-16 transition-all" />
+            </div>
           </>
         )}
 
@@ -623,9 +636,11 @@ export default function App() {
             <>
               <div
                 onMouseDown={(e) => startResize("bottom", e)}
-                className="h-1.5 shrink-0 cursor-row-resize bg-slate-800/70 hover:bg-cyan-500/80 transition-colors"
+                className="group h-2.5 shrink-0 cursor-row-resize flex items-center justify-center"
                 title="Drag to resize summary table"
-              />
+              >
+                <div className="h-1 w-12 rounded-full bg-white/10 group-hover:bg-cyan-400/80 group-hover:w-20 transition-all" />
+              </div>
               <div style={{ height: bottomHeight }} className="shrink-0 overflow-hidden">
                 <SummaryTable
                   replicate={activeReplicate}
@@ -640,7 +655,7 @@ export default function App() {
           ) : (
             <button
               onClick={() => setShowBottom(true)}
-              className="h-6 shrink-0 bg-slate-900 hover:bg-slate-800 border-t border-slate-800 text-[11px] text-cyan-300 font-medium flex items-center justify-center gap-1"
+              className="mt-2 h-7 shrink-0 hero-surface hover:bg-white/[0.06] rounded-full text-[11px] text-cyan-300 font-medium flex items-center justify-center gap-1.5 transition-all"
             >
               ▲ Show Summary Table
             </button>
@@ -651,9 +666,11 @@ export default function App() {
           <>
             <div
               onMouseDown={(e) => startResize("right", e)}
-              className="w-1.5 shrink-0 cursor-col-resize bg-slate-800/70 hover:bg-cyan-500/80 transition-colors"
+              className="group w-2.5 shrink-0 cursor-col-resize flex items-center justify-center"
               title="Drag to resize right panel"
-            />
+            >
+              <div className="w-1 h-10 rounded-full bg-white/10 group-hover:bg-cyan-400/80 group-hover:h-16 transition-all" />
+            </div>
             <div style={{ width: rightWidth }} className="shrink-0 h-full overflow-hidden">
               <ColorFilterPanel
                 categories={categories}
@@ -799,39 +816,39 @@ export default function App() {
 
       {pendingDelete && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setPendingDelete(null)}
         >
           <div
-            className="w-full max-w-md bg-slate-900 border border-red-500/50 rounded-xl shadow-2xl overflow-hidden"
+            className="w-full max-w-md hero-surface hero-modal rounded-3xl overflow-hidden border border-red-500/30"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 bg-red-950/50 border-b border-red-900/60 flex items-center gap-2.5">
-              <div className="p-1.5 rounded-lg bg-red-500/20 text-red-400">
+            <div className="px-5 py-4 bg-red-500/10 border-b border-white/[0.06] flex items-center gap-3">
+              <div className="p-2 rounded-2xl bg-red-500/20 text-red-400">
                 <AlertTriangle className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-red-200">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-red-100">
                   Delete {pendingDelete.type === "replicate" ? "Replicate" : "Field"}?
                 </h3>
-                <p className="text-[11px] text-red-300/80 font-medium truncate max-w-[320px]">
+                <p className="text-[11px] text-red-300/80 font-medium truncate">
                   {pendingDelete.name}
                 </p>
               </div>
             </div>
-            <div className="p-4 text-xs text-slate-300 leading-relaxed">
+            <div className="p-5 text-xs text-zinc-300 leading-relaxed">
               {pendingDelete.detail}
             </div>
-            <div className="px-4 py-3 bg-slate-950/70 border-t border-slate-800 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 bg-white/[0.02] border-t border-white/[0.06] flex items-center justify-end gap-2">
               <button
                 onClick={() => setPendingDelete(null)}
-                className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition"
+                className="px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmPendingDelete}
-                className="px-3 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-xs font-semibold text-white shadow-sm transition"
+                className="px-4 py-1.5 rounded-full bg-red-500 hover:bg-red-400 text-xs font-semibold text-white shadow-lg shadow-red-500/20 transition-all active:scale-95"
               >
                 Delete Permanently
               </button>
@@ -841,7 +858,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-4 right-4 z-50 bg-slate-800 border border-cyan-500/60 text-cyan-100 text-xs px-3.5 py-2 rounded-lg shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 hero-surface hero-modal border-cyan-400/30 text-cyan-100 text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl">
           {toast}
         </div>
       )}

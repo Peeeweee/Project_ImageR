@@ -35,10 +35,10 @@ interface Props {
 }
 
 const GROUPS = [
-  { id: "baseline", title: "Baseline", badge: "bg-slate-700 text-slate-200" },
-  { id: "cell_shape", title: "Cell Shape", badge: "bg-red-600 text-white" },
-  { id: "size_variation", title: "Size Variation", badge: "bg-yellow-400 text-slate-950" },
-  { id: "membrane_condition", title: "Membrane Condition", badge: "bg-blue-700 text-white" },
+  { id: "baseline", title: "Baseline", badge: "bg-white/[0.08] text-zinc-200 ring-1 ring-white/10" },
+  { id: "cell_shape", title: "Cell Shape", badge: "bg-red-500/20 text-red-300 ring-1 ring-red-400/30" },
+  { id: "size_variation", title: "Size Variation", badge: "bg-yellow-400/20 text-yellow-200 ring-1 ring-yellow-400/30" },
+  { id: "membrane_condition", title: "Membrane Condition", badge: "bg-blue-500/20 text-blue-300 ring-1 ring-blue-400/30" },
 ] as const;
 
 export const ColorFilterPanel: React.FC<Props> = ({
@@ -75,11 +75,11 @@ export const ColorFilterPanel: React.FC<Props> = ({
   const isFiltering = activeFilters.length > 0;
 
   return (
-    <aside className="w-full bg-slate-900 border-l border-slate-800 flex flex-col h-full overflow-y-auto p-3 space-y-3.5">
+    <aside className="w-full hero-surface rounded-2xl flex flex-col h-full overflow-y-auto p-3.5 space-y-4">
       {/* ImageJ Add Tool Active Bar (only shown when ImageJ Add tool is active) */}
       {tool === "add_marker" && (
-        <div className="p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-600/50 space-y-1.5">
-          <div className="text-[11px] font-bold text-emerald-300">ImageJ Add Mode — Labels to Stamp:</div>
+        <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 space-y-2">
+          <div className="text-[11px] font-bold text-emerald-300">Manual Stamp — Labels to Apply:</div>
           <div className="flex flex-wrap gap-1">
             {categories.map((cat) => {
               const on = addMarkerLabels.includes(cat.id);
@@ -87,10 +87,10 @@ export const ColorFilterPanel: React.FC<Props> = ({
                 <button
                   key={cat.id}
                   onClick={() => onToggleAddMarkerLabel(cat.id)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] border transition ${
+                  className={`px-2 py-0.5 rounded-full text-[10px] transition-all ${
                     on
-                      ? "bg-emerald-600 border-emerald-400 text-white font-semibold"
-                      : "bg-slate-900 border-slate-700 text-slate-400 hover:text-white"
+                      ? "bg-emerald-500 text-white font-semibold shadow-sm"
+                      : "bg-white/[0.04] border border-white/[0.08] text-zinc-400 hover:text-white"
                   }`}
                 >
                   {cat.label}
@@ -102,22 +102,22 @@ export const ColorFilterPanel: React.FC<Props> = ({
       )}
 
       {/* ImageJ Marker Style & Size */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
             <Palette className="w-3.5 h-3.5 text-cyan-400" />
-            ImageJ Marker Style
+            Marker Style
           </span>
           <button
             onClick={onResetColors}
-            className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1"
+            className="text-[11px] text-zinc-400 hover:text-white px-2 py-0.5 rounded-full hover:bg-white/[0.06] flex items-center gap-1 transition"
             title="Reset default colors"
           >
-            <RotateCcw className="w-3 h-3" /> Reset Colors
+            <RotateCcw className="w-3 h-3" /> Reset
           </button>
         </div>
 
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-5 gap-0.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.07]">
           {(
             [
               ["imagej_dot", "ImageJ"],
@@ -130,10 +130,10 @@ export const ColorFilterPanel: React.FC<Props> = ({
             <button
               key={id}
               onClick={() => onOverlayStyleChange(id)}
-              className={`py-1 px-1 rounded text-[10px] border ${
+              className={`py-1 px-1 rounded-full text-[10px] transition-all ${
                 overlayStyle === id
-                  ? "bg-cyan-600 border-cyan-500 text-white font-semibold"
-                  : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
+                  ? "bg-cyan-500 text-white font-semibold shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-100"
               }`}
             >
               {label}
@@ -141,9 +141,9 @@ export const ColorFilterPanel: React.FC<Props> = ({
           ))}
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-slate-300">
-          <span>Marker Size:</span>
-          <div className="flex gap-1">
+        <div className="flex items-center justify-between text-[11px] text-zinc-300">
+          <span>Marker Size</span>
+          <div className="flex gap-0.5 p-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
             {[
               [0.75, "Tiny"],
               [1.0, "Normal"],
@@ -152,10 +152,10 @@ export const ColorFilterPanel: React.FC<Props> = ({
               <button
                 key={String(lbl)}
                 onClick={() => onMarkerScaleChange(Number(val))}
-                className={`px-2 py-0.5 rounded border text-[10px] ${
+                className={`px-2.5 py-0.5 rounded-full text-[10px] transition-all ${
                   markerScale === val
-                    ? "bg-cyan-600/30 border-cyan-500 text-cyan-200 font-semibold"
-                    : "bg-slate-800 border-slate-700 text-slate-400"
+                    ? "bg-cyan-500/25 text-cyan-200 font-semibold ring-1 ring-cyan-400/40"
+                    : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
                 {lbl}
@@ -164,7 +164,7 @@ export const ColorFilterPanel: React.FC<Props> = ({
           </div>
         </div>
 
-        <label className="flex items-center justify-between text-xs text-slate-300">
+        <label className="flex items-center justify-between text-xs text-zinc-300 cursor-pointer">
           <span>Show Numbers</span>
           <input
             type="checkbox"
@@ -175,15 +175,15 @@ export const ColorFilterPanel: React.FC<Props> = ({
         </label>
       </div>
 
-      {/* Redesigned Clear Filter & Custom Colors Section */}
-      <div className="space-y-2 border-t border-slate-800 pt-3">
+      {/* Filter & Custom Colors Section */}
+      <div className="space-y-2.5 border-t border-white/[0.06] pt-3.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5 text-amber-400" />
             Filter & Colors
           </span>
-          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">
-            Showing {visibleCount}/{totalCount}
+          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">
+            {visibleCount}/{totalCount}
           </span>
         </div>
 
@@ -191,78 +191,78 @@ export const ColorFilterPanel: React.FC<Props> = ({
         <div className="grid grid-cols-3 gap-1 text-[11px]">
           <button
             onClick={onClearFilters}
-            className={`py-1 rounded border font-medium ${
+            className={`py-1.5 rounded-full font-medium transition-all ${
               !isFiltering
-                ? "bg-cyan-600 border-cyan-500 text-white"
-                : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
+                ? "bg-cyan-500 text-white shadow-sm shadow-cyan-500/25"
+                : "bg-white/[0.04] border border-white/[0.07] text-zinc-300 hover:bg-white/[0.08]"
             }`}
           >
             Show All
           </button>
           <button
             onClick={onAbnormalOnly}
-            className="py-1 rounded border bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-700 font-medium"
+            className="py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-amber-300 hover:bg-amber-500/15 font-medium transition"
           >
-            Abnormal Only
+            Abnormal
           </button>
           <button
             onClick={() => onFilterModeChange(filterMode === "any" ? "all" : "any")}
-            className="py-1 rounded border bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 font-medium"
+            className="py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-zinc-200 hover:bg-white/[0.08] font-medium transition"
             title="Switch between Match ANY (OR) and Match ALL (AND) when multiple filters are checked"
           >
-            Mode: {filterMode.toUpperCase()}
+            {filterMode.toUpperCase()}
           </button>
         </div>
 
-        {/* Color Mode Toggle: Group (Red / Yellow / Blue) vs Individual Sub-Class */}
-        <div className="flex items-center justify-between gap-1 text-[11px] bg-slate-950/70 p-1 rounded border border-slate-800">
-          <span className="text-slate-400 pl-1">Color Mode:</span>
-          <div className="flex gap-1">
+        {/* Color Mode Toggle: Group vs Individual */}
+        <div className="flex items-center justify-between gap-1 text-[11px] bg-white/[0.03] p-1 rounded-full border border-white/[0.07]">
+          <span className="text-zinc-400 pl-2">Color Mode</span>
+          <div className="flex gap-0.5">
             <button
               onClick={() => onColorModeChange("group")}
-              className={`px-2 py-0.5 rounded font-medium transition ${
+              className={`px-2.5 py-0.5 rounded-full font-medium transition-all ${
                 colorMode === "group"
-                  ? "bg-cyan-600 text-white"
-                  : "bg-slate-800 text-slate-400 hover:text-white"
+                  ? "bg-cyan-500 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-white"
               }`}
-              title="Color all 3 Cell Shape = Red, all 3 Size Variation = Yellow, all 3 Membrane Condition = Blue"
+              title="Color each morphology group together"
             >
-              Group (R/Y/B)
+              Group
             </button>
             <button
               onClick={() => onColorModeChange("individual")}
-              className={`px-2 py-0.5 rounded font-medium transition ${
+              className={`px-2.5 py-0.5 rounded-full font-medium transition-all ${
                 colorMode === "individual"
-                  ? "bg-cyan-600 text-white"
-                  : "bg-slate-800 text-slate-400 hover:text-white"
+                  ? "bg-cyan-500 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-white"
               }`}
-              title="Give every sub-category its own distinct color"
+              title="Pick individual colors per category"
             >
               Individual
             </button>
           </div>
         </div>
 
-        {/* Category Groups with Clear Filter Checkboxes, Color Pickers & 1-Click "Only" */}
-        <div className="space-y-2.5">
+        {/* Category Groups with Circular Color Orbs & Pill Badges */}
+        <div className="space-y-3">
           {GROUPS.map((g) => {
             const items = categories.filter((c) => c.group === g.id);
             if (!items.length) return null;
             const groupHex = colors[items[0].id] || items[0].default_color;
             return (
-              <div key={g.id} className="space-y-1">
+              <div key={g.id} className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${g.badge}`}>
+                  <div className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${g.badge}`}>
                     {g.title}
                   </div>
-                  {colorMode === "group" && (
-                    <label className="flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer">
-                      <span>Group Color</span>
+                  {colorMode === "group" && g.id !== "baseline" && (
+                    <label className="flex items-center gap-1.5 text-[10px] text-zinc-400 cursor-pointer">
+                      <span>Group</span>
                       <input
                         type="color"
                         value={groupHex}
                         onChange={(e) => onGroupColorChange(g.id, e.target.value)}
-                        className="w-4 h-4 rounded cursor-pointer bg-transparent border-0 p-0"
+                        className="color-orb w-4 h-4"
                         title={`Change color for all ${g.title} sub-categories`}
                       />
                     </label>
@@ -274,10 +274,10 @@ export const ColorFilterPanel: React.FC<Props> = ({
                   return (
                     <div
                       key={cat.id}
-                      className={`group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded border text-xs transition ${
+                      className={`group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs transition-all ${
                         isChecked
-                          ? "bg-cyan-950/50 border-cyan-500 text-white"
-                          : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-700"
+                          ? "bg-cyan-500/15 ring-1 ring-cyan-400/50 text-white"
+                          : "bg-white/[0.03] border border-white/[0.05] text-zinc-300 hover:bg-white/[0.06]"
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -292,12 +292,12 @@ export const ColorFilterPanel: React.FC<Props> = ({
                           type="color"
                           value={hex}
                           onChange={(e) => onColorChange(cat.id, e.target.value)}
-                          className="w-4 h-4 rounded cursor-pointer bg-transparent border-0 p-0 shrink-0"
+                          className="color-orb w-4 h-4 shrink-0"
                           title={`Pick custom color for ${cat.label}`}
                         />
                         <span
                           onClick={() => onToggleFilter(cat.id)}
-                          className="truncate cursor-pointer select-none hover:text-cyan-300"
+                          className="truncate cursor-pointer select-none hover:text-cyan-200"
                         >
                           {cat.label}
                         </span>
@@ -305,12 +305,12 @@ export const ColorFilterPanel: React.FC<Props> = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => onOnlyFilter(cat.id)}
-                          className="opacity-60 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-cyan-600 text-[10px] text-slate-300 hover:text-white transition"
+                          className="opacity-55 group-hover:opacity-100 px-2 py-0.5 rounded-full bg-white/[0.06] hover:bg-cyan-500 text-[10px] text-zinc-300 hover:text-white transition"
                           title={`Show ONLY ${cat.label}`}
                         >
                           Only
                         </button>
-                        <span className="font-mono text-[11px] font-bold text-slate-100 min-w-[24px] text-right">
+                        <span className="font-mono text-[11px] font-semibold text-zinc-100 min-w-[26px] text-right">
                           {counts[cat.id] ?? 0}
                         </span>
                       </div>
@@ -324,12 +324,12 @@ export const ColorFilterPanel: React.FC<Props> = ({
       </div>
 
       {/* Local RTX GPU Fine-Tuning + Reset */}
-      <div className="border-t border-slate-800 pt-3 space-y-1.5">
+      <div className="border-t border-white/[0.06] pt-3.5 space-y-2">
         <div className="flex gap-1.5">
           <button
             disabled={finetuning}
             onClick={onFinetune}
-            className="flex-1 py-2 px-2.5 rounded bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 disabled:opacity-50 text-xs font-semibold text-white flex items-center justify-center gap-1.5"
+            className="flex-1 py-2 px-3 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 hover:from-violet-400 hover:to-cyan-400 disabled:opacity-50 text-xs font-semibold text-white shadow-lg shadow-violet-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-95"
           >
             <Sparkles className="w-3.5 h-3.5" />
             {finetuning ? "Training..." : "Fine-Tune AI"}
@@ -337,15 +337,15 @@ export const ColorFilterPanel: React.FC<Props> = ({
           <button
             disabled={finetuning}
             onClick={onResetModel}
-            className="py-2 px-2.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 hover:text-white flex items-center gap-1"
+            className="py-2 px-3 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 hover:text-white flex items-center gap-1 transition"
             title="Reset local fine-tuned CNN back to clean brightfield physics"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset
           </button>
         </div>
-        <p className="text-[10px] text-slate-500">
-          Verify balanced examples across classes before clicking Fine-Tune AI, or click Reset anytime to return to pure brightfield physics.
+        <p className="text-[10px] text-zinc-500 leading-relaxed">
+          Verify balanced examples across classes before clicking Fine-Tune AI, or Reset anytime to return to pure brightfield physics.
         </p>
       </div>
     </aside>

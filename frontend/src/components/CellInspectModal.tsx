@@ -26,25 +26,33 @@ export const CellInspectModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        className="hero-surface hero-modal rounded-3xl w-full max-w-md overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-white">
-              RBC Marker #{cell.cell_index} {cell.is_verified && <span className="text-emerald-400 text-xs">(Verified)</span>}
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              RBC Marker #{cell.cell_index}
+              {cell.is_verified && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">
+                  Verified
+                </span>
+              )}
             </h3>
-            <p className="text-[11px] text-slate-400">
-              Diameter: {cell.equiv_diameter_px.toFixed(1)} px • Area: {Math.round(cell.area_px)} px²
+            <p className="text-[11px] text-zinc-400 mt-0.5 font-mono">
+              Ø {cell.equiv_diameter_px.toFixed(1)} px • Area {Math.round(cell.area_px)} px²
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
+          <button onClick={onClose} className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 space-y-3 max-h-[70vh] overflow-y-auto">
-          <div className="text-xs text-slate-400">
-            Assign <strong>multiple labels</strong> to this cell (counts in each matching column, counted once in Total RBCs):
+        <div className="p-5 space-y-3.5 max-h-[70vh] overflow-y-auto">
+          <div className="text-xs text-zinc-400">
+            Assign <strong className="text-zinc-200">multiple labels</strong> to this cell (counted once in Total RBCs):
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
@@ -55,21 +63,21 @@ export const CellInspectModal: React.FC<Props> = ({
                 <button
                   key={cat.id}
                   onClick={() => toggle(cat.id)}
-                  className={`flex items-center justify-between px-2.5 py-2 rounded border text-xs transition ${
+                  className={`flex items-center justify-between px-3 py-2 rounded-2xl text-xs transition-all ${
                     active
-                      ? "bg-slate-800 border-cyan-500 text-white font-semibold"
-                      : "bg-slate-950 border-slate-800 text-slate-400 hover:bg-slate-800/60"
+                      ? "bg-cyan-500/15 ring-1 ring-cyan-400/50 text-white font-semibold"
+                      : "bg-white/[0.03] border border-white/[0.06] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/25"
                       style={{ backgroundColor: colors[cat.id] || cat.default_color }}
                     />
                     <span className="truncate">{cat.label}</span>
                   </span>
                   {score !== undefined && (
-                    <span className="text-[10px] font-mono text-slate-400">{Math.round(score * 100)}%</span>
+                    <span className="text-[10px] font-mono text-zinc-400">{Math.round(score * 100)}%</span>
                   )}
                 </button>
               );
@@ -77,32 +85,32 @@ export const CellInspectModal: React.FC<Props> = ({
           </div>
 
           {Object.keys(cell.metrics).length > 0 && (
-            <div className="bg-slate-950 border border-slate-800 rounded p-2.5 text-[11px] text-slate-400 grid grid-cols-3 gap-1">
+            <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-3 text-[11px] text-zinc-400 grid grid-cols-3 gap-1.5">
               {Object.entries(cell.metrics).map(([k, v]) => (
                 <div key={k}>
-                  <span className="text-slate-500">{k}:</span>{" "}
-                  <span className="text-slate-200 font-mono">{String(v)}</span>
+                  <span className="text-zinc-500">{k}:</span>{" "}
+                  <span className="text-zinc-200 font-mono">{String(v)}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-white/[0.02] border-t border-white/[0.06] flex items-center justify-between">
           <button
             onClick={() => onDelete(cell.id)}
-            className="px-2.5 py-1.5 rounded bg-red-950/60 hover:bg-red-900/70 border border-red-800 text-xs text-red-300 flex items-center gap-1"
+            className="px-3 py-1.5 rounded-full bg-red-500/15 hover:bg-red-500/25 text-xs font-medium text-red-300 flex items-center gap-1.5 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Remove Marker
+            Remove
           </button>
           <div className="flex gap-2">
-            <button onClick={onClose} className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">
+            <button onClick={onClose} className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition">
               Cancel
             </button>
             <button
               onClick={() => onSave(cell.id, selected)}
-              className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1"
+              className="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-white shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition-all active:scale-95"
             >
               <Check className="w-3.5 h-3.5" />
               Save & Verify
