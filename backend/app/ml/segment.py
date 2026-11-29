@@ -1,0 +1,463 @@
+import gc
+import math
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import cv2
+import numpy as np
+
+from .preprocess import point_in_grid_roi
+
+_CELLPOSE_MODEL = None
+_CELLPOSE_MODE: Optional[str] = None
+
+
+def _get_cellpose_model():
+    """
+    Lazy-load Cellpose-SAM v2 (cpsam_v2) or Cellpose v3 cyto3 on CUDA RTX GPU.
+    """
+    global _CELLPOSE_MODEL, _CELLPOSE_MODE
+    if _CELLPOSE_MODEL is not None:
+        return _CELLPOSE_MODEL, _CELLPOSE_MODE
+    try:
+        import torch
+        from cellpose import models
+
+        use_gpu = torch.cuda.is_available()
+        cp_dir = Path.home() / ".cellpose" / "models"
+        if hasattr(models, "Cellpose"):
+            _CELLPOSE_MODEL = models.Cellpose(gpu=use_gpu, model_type="cyto3")
+            _CELLPOSE_MODE = "v3"
+            return _CELLPOSE_MODEL, _CELLPOSE_MODE
+
+        has_weights = cp_dir.exists() and any(
+            p.is_file() and p.stat().st_size > 500_000_000 for p in cp_dir.glob("cpsam*")
+        )
+        if has_weights:
+            _CELLPOSE_MODEL = models.CellposeModel(gpu=use_gpu)
+            _CELLPOSE_MODE = "v4"
+            return _CELLPOSE_MODEL, _CELLPOSE_MODE
+
+        return None, None
+    except Exception:
+        return None, None
+
+
+def _cleanup_gpu() -> None:
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+    gc.collect()
+
+
+def _passes_rbc_rim_check(
+    gray_flat: np.ndarray,
+    local_mask: np.ndarray,
+    x1: int,
+    y1: int,
+    bw: int,
+    bh: int,
+    used_cellpose: bool = True,
+) -> bool:
+    """
+    Verify candidate is a real brightfield RBC (bright interior + dark outer rim)
+    and NOT a dark scratch speck or empty flat background.
+    """
+    gh, gw = gray_flat.shape[:2]
+    pad = 4
+    py1, py2 = max(0, y1 - pad), min(gh, y1 + bh + pad)
+    px1, px2 = max(0, x1 - pad), min(gw, x1 + bw + pad)
+    padded_patch = gray_flat[py1:py2, px1:px2]
+    if padded_patch.size == 0:
+        return False
+
+    padded_mask = np.zeros_like(padded_patch, dtype=np.uint8)
+    oy, ox = y1 - py1, x1 - px1
+    padded_mask[oy : oy + bh, ox : ox + bw] = local_mask
+
+    outer_ring = cv2.subtract(
+        cv2.dilate(padded_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)), iterations=1),
+        cv2.erode(padded_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)), iterations=1),
+    )
+    interior_px = padded_patch[padded_mask > 0]
+    if interior_px.size < 4:
+        return False
+
+    p85 = float(np.percentile(interior_px, 85))
+    # Reject dark dust/scratch fragments while keeping softer-focus pale RBCs
+    if p85 < (124.0 if used_cellpose else 142.0):
+        return False
+
+    cy_l = oy + bh / 2.0
+    cx_l = ox + bw / 2.0
+    ys, xs = np.where(outer_ring > 0)
+    if ys.size < 8:
+        return False
+
+    vals = padded_patch[ys, xs]
+    min_drop = 7.0 if used_cellpose else 18.0
+    max_rim = 179.0 if used_cellpose else 168.0
+    req_quads = 2 if used_cellpose else 3
+
+    dark_quads = 0
+    for q_mask in (ys < cy_l, ys >= cy_l, xs < cx_l, xs >= cx_l):
+        q_vals = vals[q_mask]
+        if q_vals.size >= 2:
+            q_dark = float(np.percentile(q_vals, 25))
+            if (p85 - q_dark) >= min_drop and q_dark <= max_rim:
+                dark_quads += 1
+
+    return dark_quads >= req_quads
+
+
+def _hough_rescue_pale_rbcs(
+    masks: np.ndarray,
+    gray_flat: np.ndarray,
+    clahe_roi: np.ndarray,
+    existing_cells: List[Dict[str, Any]],
+    med_d: float,
+    grid_roi: Dict[str, Any],
+    fov_cx: float,
+    fov_cy: float,
+    fov_r: float,
+    offset_x: int,
+    offset_y: int,
+    full_w: int,
+    full_h: int,
+) -> List[Dict[str, Any]]:
+    """
+    Rescue pale / soft-focus circular RBCs inside the circular FOV that Cellpose missed.
+    Strictly verified against BOTH interior brightness AND darker outer rim vs slide background.
+    """
+    rh, rw = gray_flat.shape[:2]
+    dil_existing = cv2.dilate((masks > 0).astype(np.uint8), np.ones((7, 7), np.uint8))
+
+    blur = cv2.GaussianBlur(clahe_roi, (5, 5), 1.2)
+    min_r = max(5, int(round(med_d * 0.34)))
+    max_r = max(min_r + 3, int(round(med_d * 0.58)))
+    circles = cv2.HoughCircles(
+        blur,
+        cv2.HOUGH_GRADIENT,
+        dp=1.0,
+        minDist=max(10.0, med_d * 0.78),
+        param1=70,
+        param2=16,
+        minRadius=min_r,
+        maxRadius=max_r,
+    )
+    if circles is None:
+        return []
+
+    existing_pts = [(c["cx"], c["cy"]) for c in existing_cells]
+    rescued: List[Dict[str, Any]] = []
+
+    for x, y, r in circles[0]:
+        xi, yi, ri = int(round(x)), int(round(y)), int(round(r))
+        if xi < 0 or yi < 0 or xi >= rw or yi >= rh:
+            continue
+        if dil_existing[yi, xi]:
+            continue
+
+        cx_full = float(x + offset_x)
+        cy_full = float(y + offset_y)
+        # Strictly inside the circular microscope FOV (never in black corners!)
+        if math.hypot(cx_full - fov_cx, cy_full - fov_cy) > fov_r * 0.96:
+            continue
+        if any(math.hypot(cx_full - ex, cy_full - ey) < med_d * 0.72 for ex, ey in existing_pts):
+            continue
+
+        pad = int(math.ceil(r * 1.6))
+        x1, x2 = max(0, xi - pad), min(rw, xi + pad + 1)
+        y1, y2 = max(0, yi - pad), min(rh, yi + pad + 1)
+        patch = gray_flat[y1:y2, x1:x2].astype(np.float32)
+        if patch.size < 25:
+            continue
+
+        yy, xx = np.mgrid[y1:y2, x1:x2]
+        dist = np.hypot(xx - x, yy - y) / max(1.0, float(r))
+        inner = patch[dist < 0.72]
+        rim = patch[(dist >= 0.80) & (dist < 1.15)]
+        bg = patch[(dist >= 1.30) & (dist < 1.60)]
+        if inner.size < 6 or rim.size < 8 or bg.size < 8:
+            continue
+
+        rim_d = float(np.percentile(rim, 25))
+        in_b = float(np.percentile(inner, 75))
+        bg_m = float(np.median(bg))
+
+        # Must be a true circular cell: bright interior, dark outer ring below BOTH interior and slide bg
+        if (bg_m - rim_d) < 10.0 or (in_b - rim_d) < 14.0 or in_b < 145.0 or float(patch.mean()) < 120.0:
+            continue
+
+        # Build clean circular contour for the rescued cell
+        angles = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+        local_cnt = np.array(
+            [[[int(round(ri + ri * math.cos(a))), int(round(ri + ri * math.sin(a)))]] for a in angles],
+            dtype=np.int32,
+        )
+        poly = [[float(cx_full + r * math.cos(a)), float(cy_full + r * math.sin(a))] for a in angles]
+        area = float(math.pi * r * r)
+        bbox = [float(cx_full - r), float(cy_full - r), float(cx_full + r), float(cy_full + r)]
+        in_roi = point_in_grid_roi(cx_full, cy_full, (bbox[0], bbox[1], bbox[2], bbox[3]), grid_roi, full_w, full_h)
+
+        existing_pts.append((cx_full, cy_full))
+        rescued.append(
+            {
+                "cx": cx_full,
+                "cy": cy_full,
+                "bbox": bbox,
+                "polygon": poly,
+                "area_px": area,
+                "equiv_diameter_px": float(2.0 * r),
+                "local_contour": local_cnt,
+                "local_offset": (int(cx_full - ri), int(cy_full - ri)),
+                "in_roi": in_roi,
+            }
+        )
+
+    return rescued
+
+
+def _extract_cells_from_masks(
+    masks: np.ndarray,
+    gray_flat: np.ndarray,
+    clahe_roi: np.ndarray,
+    grid_roi: Dict[str, Any],
+    fov: Optional[Dict[str, float]],
+    min_area: float,
+    max_area: float,
+    offset_x: int = 0,
+    offset_y: int = 0,
+    full_w: int = 0,
+    full_h: int = 0,
+    used_cellpose: bool = False,
+) -> List[Dict[str, Any]]:
+    """Convert Cellpose/watershed masks into clean RBC detections + pale-cell Hough rescue."""
+    cells: List[Dict[str, Any]] = []
+    img_w = full_w or gray_flat.shape[1]
+    img_h = full_h or gray_flat.shape[0]
+
+    # Estimate median RBC diameter from raw masks to dynamically filter tiny scratch specks!
+    raw_areas = np.bincount(masks.ravel())[1:]
+    valid_areas = raw_areas[(raw_areas >= 80) & (raw_areas <= max_area)]
+    med_d = float(2.0 * math.sqrt(np.median(valid_areas) / math.pi)) if valid_areas.size >= 5 else max(18.0, min(img_w, img_h) * 0.022)
+    # Any speck smaller than 0.56 * median RBC diameter is glass-scratch noise (keeps microcytes >= 0.56x)
+    dynamic_min_area = max(min_area, math.pi * ((med_d * 0.56) / 2.0) ** 2)
+
+    fov_cx = (fov["cx"] * img_w) if fov else (img_w / 2.0)
+    fov_cy = (fov["cy"] * img_h) if fov else (img_h / 2.0)
+    fov_r = (fov["r"] * min(img_w, img_h)) if fov else (min(img_w, img_h) * 0.49)
+
+    max_id = int(masks.max())
+    for obj_id in range(1, max_id + 1):
+        ys, xs = np.where(masks == obj_id)
+        area = float(len(xs))
+        if area < dynamic_min_area or area > max_area:
+            continue
+
+        x1, x2 = int(xs.min()), int(xs.max())
+        y1, y2 = int(ys.min()), int(ys.max())
+        bw = x2 - x1 + 1
+        bh = y2 - y1 + 1
+
+        short_side = min(bw, bh)
+        long_side = max(bw, bh)
+        if short_side < max(8, int(med_d * 0.35)):
+            continue
+        if long_side / max(1.0, float(short_side)) > 3.5:
+            continue
+
+        cx = float(xs.mean() + offset_x)
+        cy = float(ys.mean() + offset_y)
+        if math.hypot(cx - fov_cx, cy - fov_cy) > fov_r * 0.98:
+            continue
+
+        local_mask = (masks[y1 : y2 + 1, x1 : x2 + 1] == obj_id).astype(np.uint8) * 255
+        contours, _ = cv2.findContours(local_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not contours:
+            continue
+        cnt = max(contours, key=cv2.contourArea)
+        cnt_area = float(cv2.contourArea(cnt))
+        if cnt_area < dynamic_min_area * 0.70:
+            continue
+
+        hull = cv2.convexHull(cnt)
+        hull_area = max(1.0, float(cv2.contourArea(hull)))
+        if (cnt_area / hull_area) < 0.60:
+            continue
+
+        if not _passes_rbc_rim_check(gray_flat, local_mask, x1, y1, bw, bh, used_cellpose=used_cellpose):
+            continue
+
+        epsilon = max(0.8, 0.015 * cv2.arcLength(cnt, True))
+        approx = cv2.approxPolyDP(cnt, epsilon, True)
+        poly = [[float(pt[0][0] + x1 + offset_x), float(pt[0][1] + y1 + offset_y)] for pt in approx]
+
+        equiv_d = 2.0 * math.sqrt(area / math.pi)
+        bbox = [float(x1 + offset_x), float(y1 + offset_y), float(x2 + offset_x), float(y2 + offset_y)]
+        in_roi = point_in_grid_roi(cx, cy, (bbox[0], bbox[1], bbox[2], bbox[3]), grid_roi, img_w, img_h)
+
+        cells.append(
+            {
+                "cx": cx,
+                "cy": cy,
+                "bbox": bbox,
+                "polygon": poly,
+                "area_px": area,
+                "equiv_diameter_px": equiv_d,
+                "local_contour": cnt,
+                "local_offset": (x1 + offset_x, y1 + offset_y),
+                "in_roi": in_roi,
+            }
+        )
+
+    # Rescue pale / soft-focus circular RBCs strictly inside the circular FOV
+    rescued = _hough_rescue_pale_rbcs(
+        masks=masks,
+        gray_flat=gray_flat,
+        clahe_roi=clahe_roi,
+        existing_cells=cells,
+        med_d=med_d,
+        grid_roi=grid_roi,
+        fov_cx=fov_cx,
+        fov_cy=fov_cy,
+        fov_r=fov_r,
+        offset_x=offset_x,
+        offset_y=offset_y,
+        full_w=img_w,
+        full_h=img_h,
+    )
+    cells.extend(rescued)
+    return cells
+
+
+def _segment_brightfield_rbc(
+    clahe_roi: np.ndarray,
+    min_area: float,
+    max_area: float,
+) -> np.ndarray:
+    """Fallback brightfield watershed when Cellpose is disabled."""
+    blur = cv2.GaussianBlur(clahe_roi, (3, 3), 0)
+    bg_local = cv2.GaussianBlur(blur, (25, 25), 0)
+
+    bright_diff = cv2.subtract(blur, bg_local)
+    _, bright_mask = cv2.threshold(bright_diff, 8, 255, cv2.THRESH_BINARY)
+
+    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    bright_filled = cv2.morphologyEx(bright_mask, cv2.MORPH_CLOSE, k5, iterations=2)
+    bright_filled = cv2.morphologyEx(bright_filled, cv2.MORPH_OPEN, k3, iterations=1)
+    cell_body = cv2.dilate(bright_filled, k3, iterations=1)
+
+    dist = cv2.distanceTransform(cell_body, cv2.DIST_L2, 5)
+    if dist.max() <= 0:
+        return np.zeros(clahe_roi.shape, dtype=np.int32)
+
+    dist_smooth = cv2.GaussianBlur(dist, (3, 3), 0)
+    peak_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    local_max = (dist_smooth == cv2.dilate(dist_smooth, peak_k)) & (dist_smooth >= 2.8)
+    peaks = local_max.astype(np.uint8) * 255
+
+    num_markers, markers = cv2.connectedComponents(peaks)
+    if num_markers <= 1:
+        _, labels = cv2.connectedComponents(cell_body)
+        return labels.astype(np.int32)
+
+    markers = markers + 1
+    unknown = cv2.subtract(cell_body, peaks)
+    markers[unknown == 255] = 0
+
+    bgr_ws = cv2.cvtColor(clahe_roi, cv2.COLOR_GRAY2BGR)
+    cv2.watershed(bgr_ws, markers)
+    return np.where(markers > 1, markers - 1, 0).astype(np.int32)
+
+
+def segment_rbcs(
+    img_bgr: np.ndarray,
+    gray_flat: np.ndarray,
+    clahe_img: np.ndarray,
+    grid_roi: Dict[str, Any],
+    fov: Optional[Dict[str, float]] = None,
+    use_cellpose: bool = True,
+    diameter_px: Optional[float] = None,
+    min_area: float = 40.0,
+    max_area: float = 4500.0,
+) -> Tuple[List[Dict[str, Any]], str]:
+    """
+    Segment ALL RBCs across the circular microscope FOV using Cellpose-SAM v2 GPU +
+    FOV-clamped Hough Ring Rescue for pale/soft-focus RBCs.
+    """
+    h, w = gray_flat.shape
+
+    if fov:
+        r_px = fov["r"] * min(w, h)
+        x1 = max(0, int(fov["cx"] * w - r_px))
+        y1 = max(0, int(fov["cy"] * h - r_px))
+        x2 = min(w, int(fov["cx"] * w + r_px))
+        y2 = min(h, int(fov["cy"] * h + r_px))
+    else:
+        x1, y1, x2, y2 = 0, 0, w, h
+
+    roi_clahe = clahe_img[y1:y2, x1:x2]
+    roi_flat = gray_flat[y1:y2, x1:x2]
+
+    model_used = "brightfield_watershed"
+    masks: Optional[np.ndarray] = None
+    used_cellpose = False
+
+    if use_cellpose:
+        cp_model, cp_mode = _get_cellpose_model()
+        if cp_model is not None:
+            try:
+                rh, rw = roi_clahe.shape
+                scale = 1.0
+                if max(rh, rw) > 1024:
+                    scale = 1024.0 / max(rh, rw)
+                    inp = cv2.resize(roi_clahe, (int(rw * scale), int(rh * scale)), interpolation=cv2.INTER_AREA)
+                else:
+                    inp = roi_clahe
+
+                est_diam = (diameter_px * scale) if diameter_px else max(16.0, min(34.0, min(w, h) * 0.024 * scale))
+                if cp_mode == "v3":
+                    cp_masks, _, _, _ = cp_model.eval(
+                        inp, diameter=est_diam, channels=[0, 0], flow_threshold=0.6, cellprob_threshold=-1.0
+                    )
+                    model_used = "cellpose_cyto3_gpu"
+                else:
+                    out = cp_model.eval(inp, diameter=est_diam, flow_threshold=0.6, cellprob_threshold=-1.0)
+                    cp_masks = out[0]
+                    model_used = "cellpose_sam_v2_gpu"
+
+                if scale != 1.0:
+                    cp_masks = cv2.resize(cp_masks.astype(np.int32), (rw, rh), interpolation=cv2.INTER_NEAREST)
+                masks = cp_masks.astype(np.int32)
+                used_cellpose = True
+            except Exception:
+                masks = None
+            finally:
+                _cleanup_gpu()
+
+    if masks is None or int(masks.max()) == 0:
+        masks = _segment_brightfield_rbc(roi_clahe, min_area=min_area, max_area=max_area)
+        model_used = "brightfield_watershed"
+        used_cellpose = False
+
+    cells = _extract_cells_from_masks(
+        masks=masks,
+        gray_flat=roi_flat,
+        clahe_roi=roi_clahe,
+        grid_roi=grid_roi,
+        fov=fov,
+        min_area=min_area,
+        max_area=max_area,
+        offset_x=x1,
+        offset_y=y1,
+        full_w=w,
+        full_h=h,
+        used_cellpose=used_cellpose,
+    )
+    return cells, model_used
