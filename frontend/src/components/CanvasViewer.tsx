@@ -476,11 +476,30 @@ export const CanvasViewer: React.FC<Props> = ({
     const H = imgRef.current.naturalHeight;
 
     if (tool === "add_marker" && e.button === 0) {
-      // Easy Manual Labeling: click existing marker to paint/relabel it, or click empty RBC to stamp new marker!
+      // Smart Multi-Label Manual Stamp:
+      // - Click an existing RBC with an abnormal label -> ADDS that abnormal trait (and removes Normal) without duplicating the cell!
+      // - Click an existing RBC with Normal (Red Blood Cells) -> resets that cell cleanly to Normal.
+      // - Click an empty RBC -> stamps a brand-new marker.
       const hit = findNearestCell(ix, iy);
       if (hit) {
-        if (e.shiftKey) onSelectCell(hit);
-        else onQuickRelabelCell(hit.id, addMarkerLabels.length ? addMarkerLabels : ["normal"]);
+        if (e.shiftKey) {
+          onSelectCell(hit);
+        } else {
+          const stamp = addMarkerLabels.length ? addMarkerLabels : ["normal"];
+          const stampIsOnlyNormal = stamp.every((l) => l === "normal" || l === "size_normal");
+          let nextLabels: string[];
+          if (stampIsOnlyNormal) {
+            nextLabels = Array.from(new Set(["normal", "size_normal"]));
+          } else {
+            // Merge new abnormal label(s) onto existing cell & remove "normal"
+            const merged = new Set(hit.labels.filter((l) => l !== "normal"));
+            for (const l of stamp) {
+              if (l !== "normal") merged.add(l);
+            }
+            nextLabels = Array.from(merged);
+          }
+          onQuickRelabelCell(hit.id, nextLabels);
+        }
       } else {
         onAddManualCell(ix, iy);
       }

@@ -60,8 +60,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -140,8 +140,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -260,8 +260,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -300,8 +300,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -340,8 +340,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -380,8 +380,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -500,8 +500,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -540,8 +540,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -620,8 +620,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -780,8 +780,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -940,8 +940,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1060,8 +1060,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1260,8 +1260,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "pencil_shape"
           ],
           "scores": {},
           "metrics": {
@@ -1300,8 +1300,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1309,46 +1309,6 @@
           },
           "is_verified": true,
           "in_roi": true
-        },
-        {
-          "cx": 963.0527306001999,
-          "cy": 575.952693957979,
-          "bbox": [
-            954.0527306001999,
-            566.952693957979,
-            972.0527306001999,
-            584.952693957979
-          ],
-          "polygon": [
-            [
-              954.0527306001999,
-              575.952693957979
-            ],
-            [
-              963.0527306001999,
-              566.952693957979
-            ],
-            [
-              972.0527306001999,
-              575.952693957979
-            ],
-            [
-              963.0527306001999,
-              584.952693957979
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "normal",
-            "size_normal"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": false
         },
         {
           "cx": 953.5214354854629,
@@ -1380,8 +1340,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1420,8 +1380,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1460,8 +1420,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1500,8 +1460,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1540,8 +1500,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1580,8 +1540,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1780,8 +1740,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1820,8 +1780,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -1980,8 +1940,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2100,8 +2060,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2140,8 +2100,10 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell",
+            "pencil_shape",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2180,8 +2142,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2220,8 +2182,9 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2260,8 +2223,9 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2300,8 +2264,9 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2340,8 +2305,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2420,8 +2385,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2500,8 +2465,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2580,8 +2545,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2620,8 +2585,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2660,8 +2625,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2860,8 +2825,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -2900,8 +2865,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "pencil_shape"
           ],
           "scores": {},
           "metrics": {
@@ -3140,8 +3105,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -3180,8 +3145,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -3580,8 +3545,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -3820,8 +3785,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -3860,8 +3825,9 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -3869,86 +3835,6 @@
           },
           "is_verified": true,
           "in_roi": true
-        },
-        {
-          "cx": 966.9826081095177,
-          "cy": 1116.8178257232678,
-          "bbox": [
-            957.9826081095177,
-            1107.8178257232678,
-            975.9826081095177,
-            1125.8178257232678
-          ],
-          "polygon": [
-            [
-              957.9826081095177,
-              1116.8178257232678
-            ],
-            [
-              966.9826081095177,
-              1107.8178257232678
-            ],
-            [
-              975.9826081095177,
-              1116.8178257232678
-            ],
-            [
-              966.9826081095177,
-              1125.8178257232678
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "normal",
-            "size_normal"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": false
-        },
-        {
-          "cx": 841.2203830259216,
-          "cy": 1122.8065031082008,
-          "bbox": [
-            832.2203830259216,
-            1113.8065031082008,
-            850.2203830259216,
-            1131.8065031082008
-          ],
-          "polygon": [
-            [
-              832.2203830259216,
-              1122.8065031082008
-            ],
-            [
-              841.2203830259216,
-              1113.8065031082008
-            ],
-            [
-              850.2203830259216,
-              1122.8065031082008
-            ],
-            [
-              841.2203830259216,
-              1131.8065031082008
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "normal",
-            "size_normal"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": false
         },
         {
           "cx": 817.810098703001,
@@ -4020,8 +3906,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4260,8 +4146,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4340,8 +4226,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4380,8 +4266,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4420,8 +4306,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4540,8 +4426,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4580,8 +4466,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4620,8 +4506,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4660,8 +4546,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4700,8 +4586,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4780,8 +4666,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -4911,46 +4797,6 @@
           "in_roi": true
         },
         {
-          "cx": 384.5514896864528,
-          "cy": 1117.2111244573102,
-          "bbox": [
-            375.5514896864528,
-            1108.2111244573102,
-            393.5514896864528,
-            1126.2111244573102
-          ],
-          "polygon": [
-            [
-              375.5514896864528,
-              1117.2111244573102
-            ],
-            [
-              384.5514896864528,
-              1108.2111244573102
-            ],
-            [
-              393.5514896864528,
-              1117.2111244573102
-            ],
-            [
-              384.5514896864528,
-              1126.2111244573102
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "normal",
-            "size_normal"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": false
-        },
-        {
           "cx": 377.7908567654613,
           "cy": 1096.5066861367739,
           "bbox": [
@@ -4980,8 +4826,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "pencil_shape"
           ],
           "scores": {},
           "metrics": {
@@ -5020,8 +4866,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -5029,46 +4875,6 @@
           },
           "is_verified": true,
           "in_roi": true
-        },
-        {
-          "cx": 382.016252341081,
-          "cy": 1117.6336640148722,
-          "bbox": [
-            373.016252341081,
-            1108.6336640148722,
-            391.016252341081,
-            1126.6336640148722
-          ],
-          "polygon": [
-            [
-              373.016252341081,
-              1117.6336640148722
-            ],
-            [
-              382.016252341081,
-              1108.6336640148722
-            ],
-            [
-              391.016252341081,
-              1117.6336640148722
-            ],
-            [
-              382.016252341081,
-              1126.6336640148722
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "normal",
-            "size_normal"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": false
         },
         {
           "cx": 470.7495594290943,
@@ -5100,8 +4906,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -5109,46 +4915,6 @@
           },
           "is_verified": true,
           "in_roi": true
-        },
-        {
-          "cx": 382.016252341081,
-          "cy": 1115.9435057846244,
-          "bbox": [
-            373.016252341081,
-            1106.9435057846244,
-            391.016252341081,
-            1124.9435057846244
-          ],
-          "polygon": [
-            [
-              373.016252341081,
-              1115.9435057846244
-            ],
-            [
-              382.016252341081,
-              1106.9435057846244
-            ],
-            [
-              391.016252341081,
-              1115.9435057846244
-            ],
-            [
-              382.016252341081,
-              1124.9435057846244
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "normal",
-            "size_normal"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": false
         },
         {
           "cx": 514.6936734155389,
@@ -5180,8 +4946,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "target_cell"
           ],
           "scores": {},
           "metrics": {
@@ -5311,6 +5077,246 @@
           "in_roi": true
         },
         {
+          "cx": 963.0527306001999,
+          "cy": 575.952693957979,
+          "bbox": [
+            954.0527306001999,
+            566.952693957979,
+            972.0527306001999,
+            584.952693957979
+          ],
+          "polygon": [
+            [
+              954.0527306001999,
+              575.952693957979
+            ],
+            [
+              963.0527306001999,
+              566.952693957979
+            ],
+            [
+              972.0527306001999,
+              575.952693957979
+            ],
+            [
+              963.0527306001999,
+              584.952693957979
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": false
+        },
+        {
+          "cx": 966.9826081095177,
+          "cy": 1116.8178257232678,
+          "bbox": [
+            957.9826081095177,
+            1107.8178257232678,
+            975.9826081095177,
+            1125.8178257232678
+          ],
+          "polygon": [
+            [
+              957.9826081095177,
+              1116.8178257232678
+            ],
+            [
+              966.9826081095177,
+              1107.8178257232678
+            ],
+            [
+              975.9826081095177,
+              1116.8178257232678
+            ],
+            [
+              966.9826081095177,
+              1125.8178257232678
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": false
+        },
+        {
+          "cx": 841.2203830259216,
+          "cy": 1122.8065031082008,
+          "bbox": [
+            832.2203830259216,
+            1113.8065031082008,
+            850.2203830259216,
+            1131.8065031082008
+          ],
+          "polygon": [
+            [
+              832.2203830259216,
+              1122.8065031082008
+            ],
+            [
+              841.2203830259216,
+              1113.8065031082008
+            ],
+            [
+              850.2203830259216,
+              1122.8065031082008
+            ],
+            [
+              841.2203830259216,
+              1131.8065031082008
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": false
+        },
+        {
+          "cx": 384.5514896864528,
+          "cy": 1117.2111244573102,
+          "bbox": [
+            375.5514896864528,
+            1108.2111244573102,
+            393.5514896864528,
+            1126.2111244573102
+          ],
+          "polygon": [
+            [
+              375.5514896864528,
+              1117.2111244573102
+            ],
+            [
+              384.5514896864528,
+              1108.2111244573102
+            ],
+            [
+              393.5514896864528,
+              1117.2111244573102
+            ],
+            [
+              384.5514896864528,
+              1126.2111244573102
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": false
+        },
+        {
+          "cx": 382.016252341081,
+          "cy": 1117.6336640148722,
+          "bbox": [
+            373.016252341081,
+            1108.6336640148722,
+            391.016252341081,
+            1126.6336640148722
+          ],
+          "polygon": [
+            [
+              373.016252341081,
+              1117.6336640148722
+            ],
+            [
+              382.016252341081,
+              1108.6336640148722
+            ],
+            [
+              391.016252341081,
+              1117.6336640148722
+            ],
+            [
+              382.016252341081,
+              1126.6336640148722
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": false
+        },
+        {
+          "cx": 382.016252341081,
+          "cy": 1115.9435057846244,
+          "bbox": [
+            373.016252341081,
+            1106.9435057846244,
+            391.016252341081,
+            1124.9435057846244
+          ],
+          "polygon": [
+            [
+              373.016252341081,
+              1115.9435057846244
+            ],
+            [
+              382.016252341081,
+              1106.9435057846244
+            ],
+            [
+              391.016252341081,
+              1115.9435057846244
+            ],
+            [
+              382.016252341081,
+              1124.9435057846244
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": false
+        },
+        {
           "cx": 599.2015849279326,
           "cy": 1117.2111244573102,
           "bbox": [
@@ -5351,2424 +5357,6 @@
           "in_roi": false
         },
         {
-          "cx": 350.5742371223466,
-          "cy": 565.040903353337,
-          "bbox": [
-            341.5742371223466,
-            556.040903353337,
-            359.5742371223466,
-            574.040903353337
-          ],
-          "polygon": [
-            [
-              341.5742371223466,
-              565.040903353337
-            ],
-            [
-              350.5742371223466,
-              556.040903353337
-            ],
-            [
-              359.5742371223466,
-              565.040903353337
-            ],
-            [
-              350.5742371223466,
-              574.040903353337
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 333.7624359549732,
-          "cy": 514.1251626750061,
-          "bbox": [
-            324.7624359549732,
-            505.1251626750061,
-            342.7624359549732,
-            523.1251626750061
-          ],
-          "polygon": [
-            [
-              324.7624359549732,
-              514.1251626750061
-            ],
-            [
-              333.7624359549732,
-              505.1251626750061
-            ],
-            [
-              342.7624359549732,
-              514.1251626750061
-            ],
-            [
-              333.7624359549732,
-              523.1251626750061
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 499.9774878722879,
-          "cy": 724.2839815272116,
-          "bbox": [
-            490.9774878722879,
-            715.2839815272116,
-            508.9774878722879,
-            733.2839815272116
-          ],
-          "polygon": [
-            [
-              490.9774878722879,
-              724.2839815272116
-            ],
-            [
-              499.9774878722879,
-              715.2839815272116
-            ],
-            [
-              508.9774878722879,
-              724.2839815272116
-            ],
-            [
-              499.9774878722879,
-              733.2839815272116
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 699.946352785348,
-          "cy": 1052.684405276771,
-          "bbox": [
-            690.946352785348,
-            1043.684405276771,
-            708.946352785348,
-            1061.684405276771
-          ],
-          "polygon": [
-            [
-              690.946352785348,
-              1052.684405276771
-            ],
-            [
-              699.946352785348,
-              1043.684405276771
-            ],
-            [
-              708.946352785348,
-              1052.684405276771
-            ],
-            [
-              699.946352785348,
-              1061.684405276771
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 667.1081180500559,
-          "cy": 1063.7494626332282,
-          "bbox": [
-            658.1081180500559,
-            1054.7494626332282,
-            676.1081180500559,
-            1072.7494626332282
-          ],
-          "polygon": [
-            [
-              658.1081180500559,
-              1063.7494626332282
-            ],
-            [
-              667.1081180500559,
-              1054.7494626332282
-            ],
-            [
-              676.1081180500559,
-              1063.7494626332282
-            ],
-            [
-              667.1081180500559,
-              1072.7494626332282
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 737.4247728636706,
-          "cy": 1033.76672657057,
-          "bbox": [
-            728.4247728636706,
-            1024.76672657057,
-            746.4247728636706,
-            1042.76672657057
-          ],
-          "polygon": [
-            [
-              728.4247728636706,
-              1033.76672657057
-            ],
-            [
-              737.4247728636706,
-              1024.76672657057
-            ],
-            [
-              746.4247728636706,
-              1033.76672657057
-            ],
-            [
-              737.4247728636706,
-              1042.76672657057
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 769.1921955967249,
-          "cy": 982.7246877972354,
-          "bbox": [
-            760.1921955967249,
-            973.7246877972354,
-            778.1921955967249,
-            991.7246877972354
-          ],
-          "polygon": [
-            [
-              760.1921955967249,
-              982.7246877972354
-            ],
-            [
-              769.1921955967249,
-              973.7246877972354
-            ],
-            [
-              778.1921955967249,
-              982.7246877972354
-            ],
-            [
-              769.1921955967249,
-              991.7246877972354
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 821.3050463722973,
-          "cy": 985.5801864698695,
-          "bbox": [
-            812.3050463722973,
-            976.5801864698695,
-            830.3050463722973,
-            994.5801864698695
-          ],
-          "polygon": [
-            [
-              812.3050463722973,
-              985.5801864698695
-            ],
-            [
-              821.3050463722973,
-              976.5801864698695
-            ],
-            [
-              830.3050463722973,
-              985.5801864698695
-            ],
-            [
-              821.3050463722973,
-              994.5801864698695
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 631.0574473080503,
-          "cy": 1036.6222252432042,
-          "bbox": [
-            622.0574473080503,
-            1027.6222252432042,
-            640.0574473080503,
-            1045.6222252432042
-          ],
-          "polygon": [
-            [
-              622.0574473080503,
-              1036.6222252432042
-            ],
-            [
-              631.0574473080503,
-              1027.6222252432042
-            ],
-            [
-              640.0574473080503,
-              1036.6222252432042
-            ],
-            [
-              631.0574473080503,
-              1045.6222252432042
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 620.3493272856724,
-          "cy": 1062.321713296911,
-          "bbox": [
-            611.3493272856724,
-            1053.321713296911,
-            629.3493272856724,
-            1071.321713296911
-          ],
-          "polygon": [
-            [
-              611.3493272856724,
-              1062.321713296911
-            ],
-            [
-              620.3493272856724,
-              1053.321713296911
-            ],
-            [
-              629.3493272856724,
-              1062.321713296911
-            ],
-            [
-              620.3493272856724,
-              1071.321713296911
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 612.8536432700079,
-          "cy": 1014.8490478643691,
-          "bbox": [
-            603.8536432700079,
-            1005.8490478643691,
-            621.8536432700079,
-            1023.8490478643691
-          ],
-          "polygon": [
-            [
-              603.8536432700079,
-              1014.8490478643691
-            ],
-            [
-              612.8536432700079,
-              1005.8490478643691
-            ],
-            [
-              621.8536432700079,
-              1014.8490478643691
-            ],
-            [
-              612.8536432700079,
-              1023.8490478643691
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 517.568008446702,
-          "cy": 1002.0295284025622,
-          "bbox": [
-            508.56800844670204,
-            993.0295284025622,
-            526.568008446702,
-            1011.0295284025622
-          ],
-          "polygon": [
-            [
-              508.56800844670204,
-              1002.0295284025622
-            ],
-            [
-              517.568008446702,
-              993.0295284025622
-            ],
-            [
-              526.568008446702,
-              1002.0295284025622
-            ],
-            [
-              517.568008446702,
-              1011.0295284025622
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 628.9116000533654,
-          "cy": 956.1821671527596,
-          "bbox": [
-            619.9116000533654,
-            947.1821671527596,
-            637.9116000533654,
-            965.1821671527596
-          ],
-          "polygon": [
-            [
-              619.9116000533654,
-              956.1821671527596
-            ],
-            [
-              628.9116000533654,
-              947.1821671527596
-            ],
-            [
-              637.9116000533654,
-              956.1821671527596
-            ],
-            [
-              628.9116000533654,
-              965.1821671527596
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 917.3650231338819,
-          "cy": 798.4662438335127,
-          "bbox": [
-            908.3650231338819,
-            789.4662438335127,
-            926.3650231338819,
-            807.4662438335127
-          ],
-          "polygon": [
-            [
-              908.3650231338819,
-              798.4662438335127
-            ],
-            [
-              917.3650231338819,
-              789.4662438335127
-            ],
-            [
-              926.3650231338819,
-              798.4662438335127
-            ],
-            [
-              917.3650231338819,
-              807.4662438335127
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 847.243675356924,
-          "cy": 665.9080795428252,
-          "bbox": [
-            838.243675356924,
-            656.9080795428252,
-            856.243675356924,
-            674.9080795428252
-          ],
-          "polygon": [
-            [
-              838.243675356924,
-              665.9080795428252
-            ],
-            [
-              847.243675356924,
-              656.9080795428252
-            ],
-            [
-              856.243675356924,
-              665.9080795428252
-            ],
-            [
-              847.243675356924,
-              674.9080795428252
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 867.4155699228982,
-          "cy": 658.223548279597,
-          "bbox": [
-            858.4155699228982,
-            649.223548279597,
-            876.4155699228982,
-            667.223548279597
-          ],
-          "polygon": [
-            [
-              858.4155699228982,
-              658.223548279597
-            ],
-            [
-              867.4155699228982,
-              649.223548279597
-            ],
-            [
-              876.4155699228982,
-              658.223548279597
-            ],
-            [
-              867.4155699228982,
-              667.223548279597
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 947.1425817788913,
-          "cy": 657.2629818716935,
-          "bbox": [
-            938.1425817788913,
-            648.2629818716935,
-            956.1425817788913,
-            666.2629818716935
-          ],
-          "polygon": [
-            [
-              938.1425817788913,
-              657.2629818716935
-            ],
-            [
-              947.1425817788913,
-              648.2629818716935
-            ],
-            [
-              956.1425817788913,
-              657.2629818716935
-            ],
-            [
-              947.1425817788913,
-              666.2629818716935
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 663.7754914473492,
-          "cy": 755.2407554778538,
-          "bbox": [
-            654.7754914473492,
-            746.2407554778538,
-            672.7754914473492,
-            764.2407554778538
-          ],
-          "polygon": [
-            [
-              654.7754914473492,
-              755.2407554778538
-            ],
-            [
-              663.7754914473492,
-              746.2407554778538
-            ],
-            [
-              672.7754914473492,
-              755.2407554778538
-            ],
-            [
-              663.7754914473492,
-              764.2407554778538
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 761.4386208164852,
-          "cy": 923.8818493586444,
-          "bbox": [
-            752.4386208164852,
-            914.8818493586444,
-            770.4386208164852,
-            932.8818493586444
-          ],
-          "polygon": [
-            [
-              752.4386208164852,
-              923.8818493586444
-            ],
-            [
-              761.4386208164852,
-              914.8818493586444
-            ],
-            [
-              770.4386208164852,
-              923.8818493586444
-            ],
-            [
-              761.4386208164852,
-              932.8818493586444
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 493.60274065903036,
-          "cy": 965.3173710528769,
-          "bbox": [
-            484.60274065903036,
-            956.3173710528769,
-            502.60274065903036,
-            974.3173710528769
-          ],
-          "polygon": [
-            [
-              484.60274065903036,
-              965.3173710528769
-            ],
-            [
-              493.60274065903036,
-              956.3173710528769
-            ],
-            [
-              502.60274065903036,
-              965.3173710528769
-            ],
-            [
-              493.60274065903036,
-              974.3173710528769
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 955.0437960814133,
-          "cy": 574.771721023361,
-          "bbox": [
-            946.0437960814133,
-            565.771721023361,
-            964.0437960814133,
-            583.771721023361
-          ],
-          "polygon": [
-            [
-              946.0437960814133,
-              574.771721023361
-            ],
-            [
-              955.0437960814133,
-              565.771721023361
-            ],
-            [
-              964.0437960814133,
-              574.771721023361
-            ],
-            [
-              955.0437960814133,
-              583.771721023361
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 741.1022815236132,
-          "cy": 782.8819652148275,
-          "bbox": [
-            732.1022815236132,
-            773.8819652148275,
-            750.1022815236132,
-            791.8819652148275
-          ],
-          "polygon": [
-            [
-              732.1022815236132,
-              782.8819652148275
-            ],
-            [
-              741.1022815236132,
-              773.8819652148275
-            ],
-            [
-              750.1022815236132,
-              782.8819652148275
-            ],
-            [
-              741.1022815236132,
-              791.8819652148275
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 758.9073630802609,
-          "cy": 723.2349420000578,
-          "bbox": [
-            749.9073630802609,
-            714.2349420000578,
-            767.9073630802609,
-            732.2349420000578
-          ],
-          "polygon": [
-            [
-              749.9073630802609,
-              723.2349420000578
-            ],
-            [
-              758.9073630802609,
-              714.2349420000578
-            ],
-            [
-              767.9073630802609,
-              723.2349420000578
-            ],
-            [
-              758.9073630802609,
-              732.2349420000578
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 802.5298128940477,
-          "cy": 695.6370655872539,
-          "bbox": [
-            793.5298128940477,
-            686.6370655872539,
-            811.5298128940477,
-            704.6370655872539
-          ],
-          "polygon": [
-            [
-              793.5298128940477,
-              695.6370655872539
-            ],
-            [
-              802.5298128940477,
-              686.6370655872539
-            ],
-            [
-              811.5298128940477,
-              695.6370655872539
-            ],
-            [
-              802.5298128940477,
-              704.6370655872539
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 840.8107382408402,
-          "cy": 756.174342879856,
-          "bbox": [
-            831.8107382408402,
-            747.174342879856,
-            849.8107382408402,
-            765.174342879856
-          ],
-          "polygon": [
-            [
-              831.8107382408402,
-              756.174342879856
-            ],
-            [
-              840.8107382408402,
-              747.174342879856
-            ],
-            [
-              849.8107382408402,
-              756.174342879856
-            ],
-            [
-              840.8107382408402,
-              765.174342879856
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 806.0908292053772,
-          "cy": 782.8819652148275,
-          "bbox": [
-            797.0908292053772,
-            773.8819652148275,
-            815.0908292053772,
-            791.8819652148275
-          ],
-          "polygon": [
-            [
-              797.0908292053772,
-              782.8819652148275
-            ],
-            [
-              806.0908292053772,
-              773.8819652148275
-            ],
-            [
-              815.0908292053772,
-              782.8819652148275
-            ],
-            [
-              806.0908292053772,
-              791.8819652148275
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 523.0882627367175,
-          "cy": 752.8049542926401,
-          "bbox": [
-            514.0882627367175,
-            743.8049542926401,
-            532.0882627367175,
-            761.8049542926401
-          ],
-          "polygon": [
-            [
-              514.0882627367175,
-              752.8049542926401
-            ],
-            [
-              523.0882627367175,
-              743.8049542926401
-            ],
-            [
-              532.0882627367175,
-              752.8049542926401
-            ],
-            [
-              523.0882627367175,
-              761.8049542926401
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 581.5319088007044,
-          "cy": 647.1568248692794,
-          "bbox": [
-            572.5319088007044,
-            638.1568248692794,
-            590.5319088007044,
-            656.1568248692794
-          ],
-          "polygon": [
-            [
-              572.5319088007044,
-              647.1568248692794
-            ],
-            [
-              581.5319088007044,
-              638.1568248692794
-            ],
-            [
-              590.5319088007044,
-              647.1568248692794
-            ],
-            [
-              581.5319088007044,
-              656.1568248692794
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 580.4079925302431,
-          "cy": 557.2435232323766,
-          "bbox": [
-            571.4079925302431,
-            548.2435232323766,
-            589.4079925302431,
-            566.2435232323766
-          ],
-          "polygon": [
-            [
-              571.4079925302431,
-              557.2435232323766
-            ],
-            [
-              580.4079925302431,
-              548.2435232323766
-            ],
-            [
-              589.4079925302431,
-              557.2435232323766
-            ],
-            [
-              580.4079925302431,
-              566.2435232323766
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 824.8746094889191,
-          "cy": 732.7936359050858,
-          "bbox": [
-            815.8746094889191,
-            723.7936359050858,
-            833.8746094889191,
-            741.7936359050858
-          ],
-          "polygon": [
-            [
-              815.8746094889191,
-              732.7936359050858
-            ],
-            [
-              824.8746094889191,
-              723.7936359050858
-            ],
-            [
-              833.8746094889191,
-              732.7936359050858
-            ],
-            [
-              824.8746094889191,
-              741.7936359050858
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 816.2499217943628,
-          "cy": 756.851975263585,
-          "bbox": [
-            807.2499217943628,
-            747.851975263585,
-            825.2499217943628,
-            765.851975263585
-          ],
-          "polygon": [
-            [
-              807.2499217943628,
-              756.851975263585
-            ],
-            [
-              816.2499217943628,
-              747.851975263585
-            ],
-            [
-              825.2499217943628,
-              756.851975263585
-            ],
-            [
-              816.2499217943628,
-              765.851975263585
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 436.07092227929917,
-          "cy": 597.3500974973002,
-          "bbox": [
-            427.07092227929917,
-            588.3500974973002,
-            445.07092227929917,
-            606.3500974973002
-          ],
-          "polygon": [
-            [
-              427.07092227929917,
-              597.3500974973002
-            ],
-            [
-              436.07092227929917,
-              588.3500974973002
-            ],
-            [
-              445.07092227929917,
-              597.3500974973002
-            ],
-            [
-              436.07092227929917,
-              606.3500974973002
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 390.4548425420094,
-          "cy": 562.6149175138594,
-          "bbox": [
-            381.4548425420094,
-            553.6149175138594,
-            399.4548425420094,
-            571.6149175138594
-          ],
-          "polygon": [
-            [
-              381.4548425420094,
-              562.6149175138594
-            ],
-            [
-              390.4548425420094,
-              553.6149175138594
-            ],
-            [
-              399.4548425420094,
-              562.6149175138594
-            ],
-            [
-              390.4548425420094,
-              571.6149175138594
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 454.0662564875878,
-          "cy": 670.1684266192124,
-          "bbox": [
-            445.0662564875878,
-            661.1684266192124,
-            463.0662564875878,
-            679.1684266192124
-          ],
-          "polygon": [
-            [
-              445.0662564875878,
-              670.1684266192124
-            ],
-            [
-              454.0662564875878,
-              661.1684266192124
-            ],
-            [
-              463.0662564875878,
-              670.1684266192124
-            ],
-            [
-              454.0662564875878,
-              679.1684266192124
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 496.3343670698472,
-          "cy": 668.912938186076,
-          "bbox": [
-            487.3343670698472,
-            659.912938186076,
-            505.3343670698472,
-            677.912938186076
-          ],
-          "polygon": [
-            [
-              487.3343670698472,
-              668.912938186076
-            ],
-            [
-              496.3343670698472,
-              659.912938186076
-            ],
-            [
-              505.3343670698472,
-              668.912938186076
-            ],
-            [
-              496.3343670698472,
-              677.912938186076
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 364.50808159052343,
-          "cy": 635.8517427801503,
-          "bbox": [
-            355.50808159052343,
-            626.8517427801503,
-            373.50808159052343,
-            644.8517427801503
-          ],
-          "polygon": [
-            [
-              355.50808159052343,
-              635.8517427801503
-            ],
-            [
-              364.50808159052343,
-              626.8517427801503
-            ],
-            [
-              373.50808159052343,
-              635.8517427801503
-            ],
-            [
-              364.50808159052343,
-              644.8517427801503
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 442.34836444498126,
-          "cy": 522.439287653494,
-          "bbox": [
-            433.34836444498126,
-            513.439287653494,
-            451.34836444498126,
-            531.439287653494
-          ],
-          "polygon": [
-            [
-              433.34836444498126,
-              522.439287653494
-            ],
-            [
-              442.34836444498126,
-              513.439287653494
-            ],
-            [
-              451.34836444498126,
-              522.439287653494
-            ],
-            [
-              442.34836444498126,
-              531.439287653494
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 466.80661572066936,
-          "cy": 1057.8639625928733,
-          "bbox": [
-            457.80661572066936,
-            1048.8639625928733,
-            475.80661572066936,
-            1066.8639625928733
-          ],
-          "polygon": [
-            [
-              457.80661572066936,
-              1057.8639625928733
-            ],
-            [
-              466.80661572066936,
-              1048.8639625928733
-            ],
-            [
-              475.80661572066936,
-              1057.8639625928733
-            ],
-            [
-              466.80661572066936,
-              1066.8639625928733
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 412.0606245145699,
-          "cy": 1085.236958195923,
-          "bbox": [
-            403.0606245145699,
-            1076.236958195923,
-            421.0606245145699,
-            1094.236958195923
-          ],
-          "polygon": [
-            [
-              403.0606245145699,
-              1085.236958195923
-            ],
-            [
-              412.0606245145699,
-              1076.236958195923
-            ],
-            [
-              421.0606245145699,
-              1085.236958195923
-            ],
-            [
-              412.0606245145699,
-              1094.236958195923
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 391.8910488070596,
-          "cy": 1008.8807073032054,
-          "bbox": [
-            382.8910488070596,
-            999.8807073032054,
-            400.8910488070596,
-            1017.8807073032054
-          ],
-          "polygon": [
-            [
-              382.8910488070596,
-              1008.8807073032054
-            ],
-            [
-              391.8910488070596,
-              999.8807073032054
-            ],
-            [
-              400.8910488070596,
-              1008.8807073032054
-            ],
-            [
-              391.8910488070596,
-              1017.8807073032054
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 433.6708842011881,
-          "cy": 958.4567680344295,
-          "bbox": [
-            424.6708842011881,
-            949.4567680344295,
-            442.6708842011881,
-            967.4567680344295
-          ],
-          "polygon": [
-            [
-              424.6708842011881,
-              958.4567680344295
-            ],
-            [
-              433.6708842011881,
-              949.4567680344295
-            ],
-            [
-              442.6708842011881,
-              958.4567680344295
-            ],
-            [
-              433.6708842011881,
-              967.4567680344295
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 331.50444424826776,
-          "cy": 876.1167502635632,
-          "bbox": [
-            322.50444424826776,
-            867.1167502635632,
-            340.50444424826776,
-            885.1167502635632
-          ],
-          "polygon": [
-            [
-              322.50444424826776,
-              876.1167502635632
-            ],
-            [
-              331.50444424826776,
-              867.1167502635632
-            ],
-            [
-              340.50444424826776,
-              876.1167502635632
-            ],
-            [
-              331.50444424826776,
-              885.1167502635632
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 390.93188419325566,
-          "cy": 890.5609196946367,
-          "bbox": [
-            381.93188419325566,
-            881.5609196946367,
-            399.93188419325566,
-            899.5609196946367
-          ],
-          "polygon": [
-            [
-              381.93188419325566,
-              890.5609196946367
-            ],
-            [
-              390.93188419325566,
-              881.5609196946367
-            ],
-            [
-              399.93188419325566,
-              890.5609196946367
-            ],
-            [
-              390.93188419325566,
-              899.5609196946367
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 456.5496824658465,
-          "cy": 936.3695713188982,
-          "bbox": [
-            447.5496824658465,
-            927.3695713188982,
-            465.5496824658465,
-            945.3695713188982
-          ],
-          "polygon": [
-            [
-              447.5496824658465,
-              936.3695713188982
-            ],
-            [
-              456.5496824658465,
-              927.3695713188982
-            ],
-            [
-              465.5496824658465,
-              936.3695713188982
-            ],
-            [
-              456.5496824658465,
-              945.3695713188982
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 371.5896925270815,
-          "cy": 789.0119643780399,
-          "bbox": [
-            362.5896925270815,
-            780.0119643780399,
-            380.5896925270815,
-            798.0119643780399
-          ],
-          "polygon": [
-            [
-              362.5896925270815,
-              789.0119643780399
-            ],
-            [
-              371.5896925270815,
-              780.0119643780399
-            ],
-            [
-              380.5896925270815,
-              789.0119643780399
-            ],
-            [
-              371.5896925270815,
-              798.0119643780399
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 459.23981731154663,
-          "cy": 789.0119643780399,
-          "bbox": [
-            450.23981731154663,
-            780.0119643780399,
-            468.23981731154663,
-            798.0119643780399
-          ],
-          "polygon": [
-            [
-              450.23981731154663,
-              789.0119643780399
-            ],
-            [
-              459.23981731154663,
-              780.0119643780399
-            ],
-            [
-              468.23981731154663,
-              789.0119643780399
-            ],
-            [
-              459.23981731154663,
-              798.0119643780399
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 441.8386895969837,
-          "cy": 767.7439193935741,
-          "bbox": [
-            432.8386895969837,
-            758.7439193935741,
-            450.8386895969837,
-            776.7439193935741
-          ],
-          "polygon": [
-            [
-              432.8386895969837,
-              767.7439193935741
-            ],
-            [
-              441.8386895969837,
-              758.7439193935741
-            ],
-            [
-              450.8386895969837,
-              767.7439193935741
-            ],
-            [
-              441.8386895969837,
-              776.7439193935741
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 916.3884794223815,
-          "cy": 1079.755991662677,
-          "bbox": [
-            907.3884794223815,
-            1070.755991662677,
-            925.3884794223815,
-            1088.755991662677
-          ],
-          "polygon": [
-            [
-              907.3884794223815,
-              1079.755991662677
-            ],
-            [
-              916.3884794223815,
-              1070.755991662677
-            ],
-            [
-              925.3884794223815,
-              1079.755991662677
-            ],
-            [
-              916.3884794223815,
-              1088.755991662677
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 702.9757741735411,
-          "cy": 560.7241950556709,
-          "bbox": [
-            693.9757741735411,
-            551.7241950556709,
-            711.9757741735411,
-            569.7241950556709
-          ],
-          "polygon": [
-            [
-              693.9757741735411,
-              560.7241950556709
-            ],
-            [
-              702.9757741735411,
-              551.7241950556709
-            ],
-            [
-              711.9757741735411,
-              560.7241950556709
-            ],
-            [
-              702.9757741735411,
-              569.7241950556709
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 672.3486110189397,
-          "cy": 951.8195116857609,
-          "bbox": [
-            663.3486110189397,
-            942.8195116857609,
-            681.3486110189397,
-            960.8195116857609
-          ],
-          "polygon": [
-            [
-              663.3486110189397,
-              951.8195116857609
-            ],
-            [
-              672.3486110189397,
-              942.8195116857609
-            ],
-            [
-              681.3486110189397,
-              951.8195116857609
-            ],
-            [
-              672.3486110189397,
-              960.8195116857609
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 642.4577662508063,
-          "cy": 990.0133688894867,
-          "bbox": [
-            633.4577662508063,
-            981.0133688894867,
-            651.4577662508063,
-            999.0133688894867
-          ],
-          "polygon": [
-            [
-              633.4577662508063,
-              990.0133688894867
-            ],
-            [
-              642.4577662508063,
-              981.0133688894867
-            ],
-            [
-              651.4577662508063,
-              990.0133688894867
-            ],
-            [
-              642.4577662508063,
-              999.0133688894867
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "target_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 926.3920340037748,
-          "cy": 636.7604693987073,
-          "bbox": [
-            917.3920340037748,
-            627.7604693987073,
-            935.3920340037748,
-            645.7604693987073
-          ],
-          "polygon": [
-            [
-              917.3920340037748,
-              636.7604693987073
-            ],
-            [
-              926.3920340037748,
-              627.7604693987073
-            ],
-            [
-              935.3920340037748,
-              636.7604693987073
-            ],
-            [
-              926.3920340037748,
-              645.7604693987073
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "pencil_shape"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 381.3349752599696,
-          "cy": 1090.585859520148,
-          "bbox": [
-            372.3349752599696,
-            1081.585859520148,
-            390.3349752599696,
-            1099.585859520148
-          ],
-          "polygon": [
-            [
-              372.3349752599696,
-              1090.585859520148
-            ],
-            [
-              381.3349752599696,
-              1081.585859520148
-            ],
-            [
-              390.3349752599696,
-              1090.585859520148
-            ],
-            [
-              381.3349752599696,
-              1099.585859520148
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "pencil_shape"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 527.7914484116644,
-          "cy": 838.9681818514932,
-          "bbox": [
-            518.7914484116644,
-            829.9681818514932,
-            536.7914484116644,
-            847.9681818514932
-          ],
-          "polygon": [
-            [
-              518.7914484116644,
-              838.9681818514932
-            ],
-            [
-              527.7914484116644,
-              829.9681818514932
-            ],
-            [
-              536.7914484116644,
-              838.9681818514932
-            ],
-            [
-              527.7914484116644,
-              847.9681818514932
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "pencil_shape"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 739.4157748591277,
-          "cy": 783.8887717549779,
-          "bbox": [
-            730.4157748591277,
-            774.8887717549779,
-            748.4157748591277,
-            792.8887717549779
-          ],
-          "polygon": [
-            [
-              730.4157748591277,
-              783.8887717549779
-            ],
-            [
-              739.4157748591277,
-              774.8887717549779
-            ],
-            [
-              748.4157748591277,
-              783.8887717549779
-            ],
-            [
-              739.4157748591277,
-              792.8887717549779
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "pencil_shape"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 744.8867159997875,
-          "cy": 786.6242423253078,
-          "bbox": [
-            735.8867159997875,
-            777.6242423253078,
-            753.8867159997875,
-            795.6242423253078
-          ],
-          "polygon": [
-            [
-              735.8867159997875,
-              786.6242423253078
-            ],
-            [
-              744.8867159997875,
-              777.6242423253078
-            ],
-            [
-              753.8867159997875,
-              786.6242423253078
-            ],
-            [
-              744.8867159997875,
-              795.6242423253078
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 892.7492479196491,
-          "cy": 1000.9096422475408,
-          "bbox": [
-            883.7492479196491,
-            991.9096422475408,
-            901.7492479196491,
-            1009.9096422475408
-          ],
-          "polygon": [
-            [
-              883.7492479196491,
-              1000.9096422475408
-            ],
-            [
-              892.7492479196491,
-              991.9096422475408
-            ],
-            [
-              901.7492479196491,
-              1000.9096422475408
-            ],
-            [
-              892.7492479196491,
-              1009.9096422475408
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 664.0804555296972,
-          "cy": 642.3099018697933,
-          "bbox": [
-            655.0804555296972,
-            633.3099018697933,
-            673.0804555296972,
-            651.3099018697933
-          ],
-          "polygon": [
-            [
-              655.0804555296972,
-              642.3099018697933
-            ],
-            [
-              664.0804555296972,
-              633.3099018697933
-            ],
-            [
-              673.0804555296972,
-              642.3099018697933
-            ],
-            [
-              664.0804555296972,
-              651.3099018697933
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 823.5989726759577,
-          "cy": 730.4635111272995,
-          "bbox": [
-            814.5989726759577,
-            721.4635111272995,
-            832.5989726759577,
-            739.4635111272995
-          ],
-          "polygon": [
-            [
-              814.5989726759577,
-              730.4635111272995
-            ],
-            [
-              823.5989726759577,
-              721.4635111272995
-            ],
-            [
-              832.5989726759577,
-              730.4635111272995
-            ],
-            [
-              823.5989726759577,
-              739.4635111272995
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 841.2050755007441,
-          "cy": 757.7833258554164,
-          "bbox": [
-            832.2050755007441,
-            748.7833258554164,
-            850.2050755007441,
-            766.7833258554164
-          ],
-          "polygon": [
-            [
-              832.2050755007441,
-              757.7833258554164
-            ],
-            [
-              841.2050755007441,
-              748.7833258554164
-            ],
-            [
-              850.2050755007441,
-              757.7833258554164
-            ],
-            [
-              841.2050755007441,
-              766.7833258554164
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 919.1250101279022,
-          "cy": 1079.1743580961413,
-          "bbox": [
-            910.1250101279022,
-            1070.1743580961413,
-            928.1250101279022,
-            1088.1743580961413
-          ],
-          "polygon": [
-            [
-              910.1250101279022,
-              1079.1743580961413
-            ],
-            [
-              919.1250101279022,
-              1070.1743580961413
-            ],
-            [
-              928.1250101279022,
-              1079.1743580961413
-            ],
-            [
-              919.1250101279022,
-              1088.1743580961413
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
-          "cx": 739.0649675259094,
-          "cy": 1087.7801689557955,
-          "bbox": [
-            730.0649675259094,
-            1078.7801689557955,
-            748.0649675259094,
-            1096.7801689557955
-          ],
-          "polygon": [
-            [
-              730.0649675259094,
-              1087.7801689557955
-            ],
-            [
-              739.0649675259094,
-              1078.7801689557955
-            ],
-            [
-              748.0649675259094,
-              1087.7801689557955
-            ],
-            [
-              739.0649675259094,
-              1096.7801689557955
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
-        },
-        {
           "cx": 153.4217113821233,
           "cy": 633.8517928893255,
           "bbox": [
@@ -7806,45 +5394,6 @@
           },
           "is_verified": true,
           "in_roi": false
-        },
-        {
-          "cx": 816.6325855130457,
-          "cy": 753.8944787436272,
-          "bbox": [
-            807.6325855130457,
-            744.8944787436272,
-            825.6325855130457,
-            762.8944787436272
-          ],
-          "polygon": [
-            [
-              807.6325855130457,
-              753.8944787436272
-            ],
-            [
-              816.6325855130457,
-              744.8944787436272
-            ],
-            [
-              825.6325855130457,
-              753.8944787436272
-            ],
-            [
-              816.6325855130457,
-              762.8944787436272
-            ]
-          ],
-          "area_px": 254.46879,
-          "equiv_diameter_px": 18.0,
-          "labels": [
-            "teardrop_cell"
-          ],
-          "scores": {},
-          "metrics": {
-            "manual_marker": true
-          },
-          "is_verified": true,
-          "in_roi": true
         }
       ]
     },
