@@ -6,6 +6,7 @@ interface Props {
   cell: CellItem;
   categories: CategoryMeta[];
   colors: Record<string, string>;
+  pxPerUm: number;
   onClose: () => void;
   onSave: (cellId: number, labels: string[]) => void;
   onDelete: (cellId: number) => void;
@@ -15,6 +16,7 @@ export const CellInspectModal: React.FC<Props> = ({
   cell,
   categories,
   colors,
+  pxPerUm,
   onClose,
   onSave,
   onDelete,
@@ -55,7 +57,7 @@ export const CellInspectModal: React.FC<Props> = ({
               )}
             </h3>
             <p className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-              Ø {cell.equiv_diameter_px.toFixed(1)} px • Area {Math.round(cell.area_px)} px²
+              Ø <strong className="text-cyan-300">{(cell.equiv_diameter_px / pxPerUm).toFixed(1)} µm</strong> ({cell.equiv_diameter_px.toFixed(1)} px) • Area {(cell.area_px / (pxPerUm * pxPerUm)).toFixed(1)} µm²
             </p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">

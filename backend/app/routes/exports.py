@@ -473,6 +473,36 @@ def _render_annotated_image(field: Dict[str, Any], cells: List[Dict[str, Any]], 
     if req.overlay_style == "mask":
         img = cv2.addWeighted(overlay, 0.35, img, 0.65, 0)
 
+    # Burn clean publication-style calibrated µm scale bar into exported PNG (no box!)
+    if req.show_scale_bar:
+        grid_roi = field.get("grid_roi")
+        grid_cols = max(1, int(field.get("grid_cols", 4)))
+        if grid_roi and grid_roi.get("width"):
+            px_per_um = (float(grid_roi["width"]) * w) / (grid_cols * 50.0)
+            if px_per_um <= 0.2 or px_per_um >= 50.0:
+                px_per_um = 2.8
+        else:
+            px_per_um = 2.8
+
+        um_val = int(req.scale_bar_um) if float(req.scale_bar_um).is_integer() else round(float(req.scale_bar_um), 1)
+        label = f"{um_val}um"
+        bar_px = max(18, int(round(float(req.scale_bar_um) * px_per_um)))
+        bar_h = max(4, int(round(w * 0.0045)))
+        pad_x = max(24, int(round(w * 0.032)))
+        pad_y = max(24, int(round(h * 0.032)))
+        fscale = max(0.55, w / 1750.0)
+        thickness = max(1, int(round(w / 700.0)))
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, fscale, thickness)
+
+        bar_x1 = max(0, w - bar_px - pad_x)
+        bar_y1 = max(0, h - bar_h - pad_y)
+        fg_bgr = _hex_to_bgr(req.scale_bar_color or "#ffffff")
+
+        tx = bar_x1 + (bar_px - tw) // 2
+        ty = bar_y1 - max(6, int(round(h * 0.006)))
+        cv2.putText(img, label, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, fscale, fg_bgr, thickness, cv2.LINE_AA)
+        cv2.rectangle(img, (bar_x1, bar_y1), (bar_x1 + bar_px, bar_y1 + bar_h), fg_bgr, -1)
+
     ok, encoded = cv2.imencode(".png", img)
     return encoded.tobytes() if ok else b""
 

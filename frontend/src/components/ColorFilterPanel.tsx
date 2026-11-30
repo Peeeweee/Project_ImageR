@@ -10,6 +10,10 @@ interface Props {
   overlayStyle: OverlayStyle;
   markerScale: number;
   showLabels: boolean;
+  showScaleBar: boolean;
+  scaleBarUm: number;
+  scaleBarColor: string;
+  pxPerUm: number;
   tool: CanvasTool;
   addMarkerLabels: string[];
   counts: Record<string, number>;
@@ -29,6 +33,9 @@ interface Props {
   onOverlayStyleChange: (s: OverlayStyle) => void;
   onMarkerScaleChange: (s: number) => void;
   onShowLabelsChange: (v: boolean) => void;
+  onShowScaleBarChange: (v: boolean) => void;
+  onScaleBarUmChange: (um: number) => void;
+  onScaleBarColorChange: (hex: string) => void;
   onToggleAddMarkerLabel: (id: string) => void;
   onFinetune: () => void;
   onResetModel: () => void;
@@ -49,6 +56,10 @@ export const ColorFilterPanel: React.FC<Props> = ({
   overlayStyle,
   markerScale,
   showLabels,
+  showScaleBar,
+  scaleBarUm,
+  scaleBarColor,
+  pxPerUm,
   tool,
   addMarkerLabels,
   counts,
@@ -68,6 +79,9 @@ export const ColorFilterPanel: React.FC<Props> = ({
   onOverlayStyleChange,
   onMarkerScaleChange,
   onShowLabelsChange,
+  onShowScaleBarChange,
+  onScaleBarUmChange,
+  onScaleBarColorChange,
   onToggleAddMarkerLabel,
   onFinetune,
   onResetModel,
@@ -173,6 +187,58 @@ export const ColorFilterPanel: React.FC<Props> = ({
             className="accent-cyan-500"
           />
         </label>
+
+        {/* Auto-Calibrated Neubauer µm Scale Bar */}
+        <div className="pt-2 border-t border-white/[0.06] space-y-2">
+          <div className="flex items-center justify-between text-xs text-zinc-300">
+            <label
+              className="flex items-center gap-2 cursor-pointer"
+              title="Auto-calibrated from your Neubauer hemocytometer grid (50 µm per sub-square). Also burned permanently into exported PNG images!"
+            >
+              <span>Scale Bar (µm)</span>
+            </label>
+            <div className="flex items-center gap-2">
+              {showScaleBar && (
+                <input
+                  type="color"
+                  value={scaleBarColor}
+                  onChange={(e) => onScaleBarColorChange(e.target.value)}
+                  className="color-orb w-4 h-4"
+                  title="Pick scale bar & text color"
+                />
+              )}
+              <input
+                type="checkbox"
+                checked={showScaleBar}
+                onChange={(e) => onShowScaleBarChange(e.target.checked)}
+                className="accent-cyan-500 cursor-pointer"
+              />
+            </div>
+          </div>
+          {showScaleBar && (
+            <>
+              <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
+                {[10, 20, 50, 100].map((um) => (
+                  <button
+                    key={um}
+                    onClick={() => onScaleBarUmChange(um)}
+                    className={`py-0.5 rounded-full text-[10px] font-mono transition-all ${
+                      scaleBarUm === um
+                        ? "bg-cyan-500/25 text-cyan-200 font-semibold ring-1 ring-cyan-400/40"
+                        : "text-zinc-400 hover:text-zinc-200"
+                    }`}
+                  >
+                    {um} µm
+                  </button>
+                ))}
+              </div>
+              <div className="text-[10px] font-mono text-zinc-500 flex items-center justify-between px-0.5">
+                <span>Neubauer 50 µm/sq</span>
+                <span className="text-zinc-400">{pxPerUm.toFixed(2)} px/µm</span>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Filter & Custom Colors Section */}

@@ -69,5 +69,8 @@ class ExportRequest(BaseModel):
     overlay_style: str = Field("imagej_dot", pattern="^(imagej_dot|imagej_crosshair|outline|mask|bbox)$")
     show_labels: bool = True
     show_grid: bool = True
+    show_scale_bar: bool = True
+    scale_bar_um: float = Field(10.0, ge=1.0, le=500.0)
+    scale_bar_color: str = "#ffffff"
     marker_scale: float = Field(1.0, ge=0.4, le=2.5)
     field_ids: Optional[List[int]] = None

@@ -190,6 +190,9 @@ export const api = {
     overlay_style: OverlayStyle;
     show_labels: boolean;
     show_grid: boolean;
+    show_scale_bar?: boolean;
+    scale_bar_um?: number;
+    scale_bar_color?: string;
     marker_scale: number;
   }) => {
     const res = await fetch(`${BASE}/export`, {

@@ -51,6 +51,9 @@ const STORAGE_KEYS = {
   markerScale: "project_imager_marker_scale_v1",
   showLabels: "project_imager_show_labels_v1",
   showGrid: "project_imager_show_grid_v1",
+  showScaleBar: "project_imager_show_scale_bar_v1",
+  scaleBarUm: "project_imager_scale_bar_um_v1",
+  scaleBarColor: "project_imager_scale_bar_color_v1",
 } as const;
 
 function loadStoredJson<T>(key: string, fallback: T): T {
@@ -94,6 +97,15 @@ export default function App() {
   );
   const [showGrid, setShowGrid] = useState<boolean>(() =>
     loadStoredJson<boolean>(STORAGE_KEYS.showGrid, true)
+  );
+  const [showScaleBar, setShowScaleBar] = useState<boolean>(() =>
+    loadStoredJson<boolean>(STORAGE_KEYS.showScaleBar, true)
+  );
+  const [scaleBarUm, setScaleBarUm] = useState<number>(() =>
+    loadStoredJson<number>(STORAGE_KEYS.scaleBarUm, 10)
+  );
+  const [scaleBarColor, setScaleBarColor] = useState<string>(() =>
+    loadStoredJson<string>(STORAGE_KEYS.scaleBarColor, "#ffffff")
   );
   const [tool, setTool] = useState<CanvasTool>("select");
   const [addMarkerLabels, setAddMarkerLabels] = useState<string[]>(["normal", "size_normal"]);
@@ -175,8 +187,11 @@ export default function App() {
       window.localStorage.setItem(STORAGE_KEYS.markerScale, JSON.stringify(markerScale));
       window.localStorage.setItem(STORAGE_KEYS.showLabels, JSON.stringify(showLabels));
       window.localStorage.setItem(STORAGE_KEYS.showGrid, JSON.stringify(showGrid));
+      window.localStorage.setItem(STORAGE_KEYS.showScaleBar, JSON.stringify(showScaleBar));
+      window.localStorage.setItem(STORAGE_KEYS.scaleBarUm, JSON.stringify(scaleBarUm));
+      window.localStorage.setItem(STORAGE_KEYS.scaleBarColor, JSON.stringify(scaleBarColor));
     } catch {}
-  }, [overlayStyle, markerScale, showLabels, showGrid]);
+  }, [overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor]);
 
   useEffect(() => {
     if (initRan.current) return;
@@ -244,6 +259,14 @@ export default function App() {
   };
 
   const activeField = fields.find((f) => f.id === activeFieldId) || null;
+  // Automatic Neubauer hemocytometer calibration: each 1x1 sub-square = 50 µm (4x4 = 200 µm)
+  const pxPerUm = (() => {
+    if (!activeField || !activeField.grid_roi) return 2.8;
+    const gridWpx = activeField.grid_roi.width * activeField.width;
+    const gridUm = Math.max(1, activeField.grid_cols) * 50.0;
+    const val = gridWpx / gridUm;
+    return val > 0.2 && val < 50 ? val : 2.8;
+  })();
   const inRoiCells = cells.filter((c) => c.in_roi);
   const visibleCount =
     activeFilters.length === 0
@@ -691,6 +714,9 @@ export default function App() {
             markerScale={markerScale}
             showLabels={showLabels}
             showGrid={showGrid}
+            showScaleBar={showScaleBar}
+            scaleBarUm={scaleBarUm}
+            scaleBarColor={scaleBarColor}
             tool={tool}
             addMarkerLabels={addMarkerLabels}
             onToolChange={setTool}
@@ -755,6 +781,10 @@ export default function App() {
                 overlayStyle={overlayStyle}
                 markerScale={markerScale}
                 showLabels={showLabels}
+                showScaleBar={showScaleBar}
+                scaleBarUm={scaleBarUm}
+                scaleBarColor={scaleBarColor}
+                pxPerUm={pxPerUm}
                 tool={tool}
                 addMarkerLabels={addMarkerLabels}
                 counts={activeField?.counts || {}}
@@ -837,6 +867,9 @@ export default function App() {
                 onOverlayStyleChange={setOverlayStyle}
                 onMarkerScaleChange={setMarkerScale}
                 onShowLabelsChange={setShowLabels}
+                onShowScaleBarChange={setShowScaleBar}
+                onScaleBarUmChange={setScaleBarUm}
+                onScaleBarColorChange={setScaleBarColor}
                 onToggleAddMarkerLabel={(id) =>
                   setAddMarkerLabels((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
                 }
@@ -853,6 +886,7 @@ export default function App() {
           cell={inspectCell}
           categories={categories}
           colors={colors}
+          pxPerUm={pxPerUm}
           onClose={() => setInspectCell(null)}
           onSave={handleSaveCell}
           onDelete={handleDeleteCell}
@@ -883,6 +917,9 @@ export default function App() {
               overlay_style: overlayStyle,
               show_labels: showLabels,
               show_grid: showGrid,
+              show_scale_bar: showScaleBar,
+              scale_bar_um: scaleBarUm,
+              scale_bar_color: scaleBarColor,
               marker_scale: markerScale,
             })
           }

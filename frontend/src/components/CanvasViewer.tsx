@@ -14,6 +14,9 @@ interface Props {
   markerScale: number;
   showLabels: boolean;
   showGrid: boolean;
+  showScaleBar: boolean;
+  scaleBarUm: number;
+  scaleBarColor: string;
   tool: CanvasTool;
   addMarkerLabels: string[];
   onToolChange: (t: CanvasTool) => void;
@@ -110,6 +113,9 @@ export const CanvasViewer: React.FC<Props> = ({
   markerScale,
   showLabels,
   showGrid,
+  showScaleBar,
+  scaleBarUm,
+  scaleBarColor,
   tool,
   addMarkerLabels,
   onToolChange,
@@ -414,8 +420,35 @@ export const CanvasViewer: React.FC<Props> = ({
       }
     }
 
+    // 3. Draw Clean Publication-Style Scale Bar (µm) — zero background box, exact journal style
+    if (showScaleBar && img) {
+      const gridWpx = roi.width * W;
+      const gridUm = Math.max(1, gridCols) * 50.0; // ISO Improved Neubauer: 50 µm per sub-square
+      const pxPerUmLocal = gridWpx > 10 ? gridWpx / gridUm : 2.8;
+      const barPx = Math.max(18, scaleBarUm * pxPerUmLocal);
+      const barH = Math.max(4, W * 0.0045);
+      const padX = Math.max(24, W * 0.032);
+      const padY = Math.max(24, H * 0.032);
+      const label = `${scaleBarUm}µm`;
+      const fontPx = Math.max(15, Math.round(W * 0.018));
+
+      const barX = W - barPx - padX;
+      const barY = H - barH - padY;
+      const fg = scaleBarColor || "#ffffff";
+
+      ctx.font = `600 ${fontPx}px "Plus Jakarta Sans", Arial, sans-serif`;
+      ctx.fillStyle = fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(label, barX + barPx / 2, barY - Math.max(4, H * 0.005));
+
+      ctx.fillRect(barX, barY, barPx, barH);
+      ctx.textAlign = "start";
+      ctx.textBaseline = "alphabetic";
+    }
+
     ctx.restore();
-  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, overlayStyle, markerScale, showLabels, showGrid, tool, gridLocked]);
+  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor, tool, gridLocked]);
 
   // Number-key hotkeys (1-9, 0) for ultra-fast Manual Label switching!
   useEffect(() => {
