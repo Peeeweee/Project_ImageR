@@ -43,6 +43,19 @@ export const api = {
   deleteReplicate: (id: number) =>
     req<{ deleted: boolean }>(`/replicates/${id}`, { method: "DELETE" }),
 
+  renameReplicate: (id: number, name: string) =>
+    req<{ replicate: Replicate }>(`/replicates/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }),
+
+  saveReplicatePersistent: (id: number) =>
+    req<{ saved: boolean; replicate: string; fields_saved: number; cloud_synced: boolean; message: string }>(
+      `/replicates/${id}/save-persistent`,
+      { method: "POST" }
+    ),
+
   downloadReplicateBackup: async (replicateId: number) => {
     const res = await fetch(`${BASE}/replicates/${replicateId}/backup`, {
       method: "GET",
@@ -90,6 +103,13 @@ export const api = {
 
   deleteField: (fieldId: number) =>
     req<{ deleted: boolean }>(`/fields/${fieldId}`, { method: "DELETE" }),
+
+  renameField: (fieldId: number, name: string) =>
+    req<{ field: FieldItem }>(`/fields/${fieldId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }),
 
   updateGrid: (
     fieldId: number,

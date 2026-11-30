@@ -13,7 +13,7 @@ from ..config import CATEGORY_IDS, UPLOADS_DIR
 from ..ml.classifier import finetune_on_verified_crops, reset_local_model, save_verified_crop
 from ..ml.pipeline import analyze_field
 from ..ml.preprocess import default_grid_roi, detect_circular_fov, point_in_grid_roi
-from ..schemas import AnalyzeRequest, CellLabelUpdate, FieldGridUpdate
+from ..schemas import AnalyzeRequest, CellLabelUpdate, FieldGridUpdate, FieldRename
 
 router = APIRouter(prefix="/api", tags=["fields"])
 
@@ -110,6 +110,14 @@ def delete_field(field_id: int):
     Path(f["file_path"]).unlink(missing_ok=True)
     db.delete_field(field_id)
     return {"deleted": True}
+
+
+@router.patch("/fields/{field_id}")
+def rename_field(field_id: int, payload: FieldRename):
+    updated = db.rename_field(field_id, payload.name)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Field not found")
+    return {"field": updated}
 
 
 def _recompute_field_roi_membership(field_id: int, grid_roi: dict) -> dict:

@@ -21,6 +21,8 @@ interface Props {
   onToggleAddMarkerLabel: (id: string) => void;
   onSetAddMarkerLabels: (ids: string[]) => void;
   onSaveGrid: (rows: number, cols: number, roi: GridROI, applyAll: boolean) => void;
+  onSavePersistent: (rows: number, cols: number, roi: GridROI) => void;
+  savingPersistent: boolean;
   onSelectCell: (cell: CellItem) => void;
   onAddManualCell: (cx: number, cy: number) => void;
   onQuickDeleteCell: (cellId: number) => void;
@@ -115,6 +117,8 @@ export const CanvasViewer: React.FC<Props> = ({
   onToggleAddMarkerLabel,
   onSetAddMarkerLabels,
   onSaveGrid,
+  onSavePersistent,
+  savingPersistent,
   onSelectCell,
   onAddManualCell,
   onQuickDeleteCell,
@@ -776,12 +780,13 @@ export const CanvasViewer: React.FC<Props> = ({
             {gridLocked ? "Locked" : "Lock"}
           </button>
           <button
-            disabled={!field}
-            onClick={() => onSaveGrid(gridRows, gridCols, roi, false)}
-            className="px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] text-[11px] text-cyan-300 border border-white/[0.08] flex items-center gap-1 transition"
+            disabled={!field || savingPersistent}
+            onClick={() => onSavePersistent(gridRows, gridCols, roi)}
+            className="px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 ring-1 ring-emerald-400/40 disabled:opacity-40 text-[11px] font-semibold text-emerald-200 flex items-center gap-1 transition"
+            title="Save grid + persistently sync this entire replicate to saved_datasets & GitHub Cloud (survives redeployments!)"
           >
             <Save className="w-3 h-3" />
-            Save
+            {savingPersistent ? "Saving..." : "Save"}
           </button>
           <button
             disabled={!field}

@@ -81,6 +81,12 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_cells_field ON cells(field_id);
             """
         )
+    try:
+        from .cloud_sync import pull_cloud_datasets_to_local
+
+        pull_cloud_datasets_to_local()
+    except Exception:
+        pass
     seed_bundled_datasets()
     backfill_missing_counts()
 
@@ -327,6 +333,16 @@ def delete_field(field_id: int) -> bool:
     with get_conn() as conn:
         cur = conn.execute("DELETE FROM fields WHERE id = ?", (field_id,))
         return cur.rowcount > 0
+
+
+def rename_field(field_id: int, name: str) -> Optional[Dict[str, Any]]:
+    clean = name.strip()
+    if not clean:
+        return get_field(field_id)
+    with get_conn() as conn:
+        conn.execute("UPDATE fields SET name = ? WHERE id = ?", (clean, field_id))
+        row = conn.execute("SELECT * FROM fields WHERE id = ?", (field_id,)).fetchone()
+        return _row_to_field(row) if row else None
 
 
 def update_field_grid(

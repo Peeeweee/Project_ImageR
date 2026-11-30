@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { ArchiveRestore, Download, FolderUp, ImagePlus, Layers, Play, Plus, Trash2, Zap } from "lucide-react";
+import { ArchiveRestore, Check, Download, FolderUp, ImagePlus, Layers, Pencil, Play, Plus, Trash2, Zap } from "lucide-react";
 import type { FieldItem, Replicate } from "../types";
 
 interface Props {
@@ -16,11 +16,13 @@ interface Props {
   onToggleBrowserGpu: (v: boolean) => void;
   onSelectReplicate: (id: number) => void;
   onCreateReplicate: (name: string) => void;
+  onRenameReplicate: (id: number, name: string) => void;
   onDeleteReplicate: (id: number) => void;
   onBackupReplicate: (id: number) => void;
   onImportBackup: (file: File) => void;
   onUploadFiles: (files: File[]) => void;
   onSelectField: (id: number) => void;
+  onRenameField: (id: number, name: string) => void;
   onDeleteField: (id: number) => void;
   onAnalyzeCurrent: () => void;
   onAnalyzeAll: () => void;
@@ -40,19 +42,37 @@ export const Sidebar: React.FC<Props> = ({
   onToggleBrowserGpu,
   onSelectReplicate,
   onCreateReplicate,
+  onRenameReplicate,
   onDeleteReplicate,
   onBackupReplicate,
   onImportBackup,
   onUploadFiles,
   onSelectField,
+  onRenameField,
   onDeleteField,
   onAnalyzeCurrent,
   onAnalyzeAll,
 }) => {
   const [newRepName, setNewRepName] = useState("");
+  const [editingRepId, setEditingRepId] = useState<number | null>(null);
+  const [editingRepText, setEditingRepText] = useState("");
+  const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
+  const [editingFieldText, setEditingFieldText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+
+  const commitRepRename = (id: number) => {
+    const trimmed = editingRepText.trim();
+    setEditingRepId(null);
+    if (trimmed) onRenameReplicate(id, trimmed);
+  };
+
+  const commitFieldRename = (id: number) => {
+    const trimmed = editingFieldText.trim();
+    setEditingFieldId(null);
+    if (trimmed) onRenameField(id, trimmed);
+  };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,29 +108,74 @@ export const Sidebar: React.FC<Props> = ({
           {replicates.map((r) => (
             <div
               key={r.id}
-              onClick={() => onSelectReplicate(r.id)}
-              className={`group flex items-center justify-between px-3 py-1.5 rounded-xl text-xs cursor-pointer transition-all ${
+              onClick={() => editingRepId !== r.id && onSelectReplicate(r.id)}
+              onDoubleClick={() => {
+                setEditingRepId(r.id);
+                setEditingRepText(r.name);
+              }}
+              className={`group flex items-center justify-between gap-1 px-3 py-1.5 rounded-xl text-xs cursor-pointer transition-all ${
                 activeReplicate?.id === r.id
                   ? "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40 font-semibold"
                   : "hover:bg-white/[0.05] text-zinc-300"
               }`}
             >
-              <span className="truncate">
-                {r.name}{" "}
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-400 ml-1">
-                  {r.field_count ?? 0}
-                </span>
-              </span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteReplicate(r.id);
-                }}
-                className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 p-1 rounded-full hover:bg-red-500/10 transition"
-                title="Delete Replicate"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
+              {editingRepId === r.id ? (
+                <div className="flex items-center gap-1 flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    autoFocus
+                    value={editingRepText}
+                    onChange={(e) => setEditingRepText(e.target.value)}
+                    onBlur={() => commitRepRename(r.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitRepRename(r.id);
+                      if (e.key === "Escape") setEditingRepId(null);
+                    }}
+                    className="flex-1 min-w-0 bg-black/40 border border-cyan-400/60 rounded-lg px-2 py-0.5 text-xs text-white focus:outline-none"
+                  />
+                  <button
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      commitRepRename(r.id);
+                    }}
+                    className="p-1 rounded-full bg-cyan-500/25 text-cyan-200 hover:bg-cyan-500/40"
+                    title="Save name"
+                  >
+                    <Check className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <span className="truncate" title="Double-click or click pencil to rename">
+                    {r.name}{" "}
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-400 ml-1">
+                      {r.field_count ?? 0}
+                    </span>
+                  </span>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingRepId(r.id);
+                        setEditingRepText(r.name);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-cyan-300 p-1 rounded-full hover:bg-cyan-500/10 transition"
+                      title="Rename Replicate"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteReplicate(r.id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 p-1 rounded-full hover:bg-red-500/10 transition"
+                      title="Delete Replicate"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -261,15 +326,47 @@ export const Sidebar: React.FC<Props> = ({
         {fields.map((f) => (
           <div
             key={f.id}
-            onClick={() => onSelectField(f.id)}
-            className={`group flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer transition-all ${
+            onClick={() => editingFieldId !== f.id && onSelectField(f.id)}
+            onDoubleClick={() => {
+              setEditingFieldId(f.id);
+              setEditingFieldText(f.name);
+            }}
+            className={`group flex items-center justify-between gap-1 px-3 py-2 rounded-xl cursor-pointer transition-all ${
               activeFieldId === f.id
                 ? "bg-white/[0.09] ring-1 ring-cyan-400/50 text-white shadow-sm"
                 : "bg-white/[0.02] hover:bg-white/[0.06] text-zinc-300"
             }`}
           >
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold truncate">{f.name}</div>
+              {editingFieldId === f.id ? (
+                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    autoFocus
+                    value={editingFieldText}
+                    onChange={(e) => setEditingFieldText(e.target.value)}
+                    onBlur={() => commitFieldRename(f.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitFieldRename(f.id);
+                      if (e.key === "Escape") setEditingFieldId(null);
+                    }}
+                    className="flex-1 min-w-0 bg-black/40 border border-cyan-400/60 rounded-lg px-2 py-0.5 text-xs text-white focus:outline-none"
+                  />
+                  <button
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      commitFieldRename(f.id);
+                    }}
+                    className="p-1 rounded-full bg-cyan-500/25 text-cyan-200 hover:bg-cyan-500/40"
+                    title="Save name"
+                  >
+                    <Check className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <div className="text-xs font-semibold truncate" title="Double-click or click pencil to rename">
+                  {f.name}
+                </div>
+              )}
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="text-[10px] font-mono text-zinc-500">
                   {f.grid_rows}×{f.grid_cols}
@@ -285,16 +382,31 @@ export const Sidebar: React.FC<Props> = ({
                 )}
               </div>
             </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteField(f.id);
-              }}
-              className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 p-1.5 rounded-full hover:bg-red-500/10 transition"
-              title="Delete Field"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            {editingFieldId !== f.id && (
+              <div className="flex items-center gap-0.5 shrink-0">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingFieldId(f.id);
+                    setEditingFieldText(f.name);
+                  }}
+                  className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-cyan-300 p-1.5 rounded-full hover:bg-cyan-500/10 transition"
+                  title="Rename Field"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteField(f.id);
+                  }}
+                  className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 p-1.5 rounded-full hover:bg-red-500/10 transition"
+                  title="Delete Field"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>

@@ -102,6 +102,7 @@ export default function App() {
   const [browserGpuLabel, setBrowserGpuLabel] = useState("Checking...");
 
   const [analyzing, setAnalyzing] = useState(false);
+  const [savingPersistent, setSavingPersistent] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [finetuning, setFinetuning] = useState(false);
   const [inspectCell, setInspectCell] = useState<CellItem | null>(null);
@@ -264,6 +265,45 @@ export default function App() {
     setFields([]);
     setActiveFieldId(null);
     setCells([]);
+  };
+
+  const handleRenameReplicate = async (id: number, name: string) => {
+    try {
+      const { replicate } = await api.renameReplicate(id, name);
+      setReplicates((prev) => prev.map((r) => (r.id === id ? { ...r, name: replicate.name } : r)));
+      if (activeReplicate?.id === id) setActiveReplicate(replicate);
+      notify(`Renamed replicate to "${replicate.name}"`);
+    } catch (e) {
+      notify(`Rename failed: ${String(e)}`);
+    }
+  };
+
+  const handleRenameField = async (id: number, name: string) => {
+    try {
+      const { field } = await api.renameField(id, name);
+      setFields((prev) => prev.map((f) => (f.id === id ? field : f)));
+      notify(`Renamed field to "${field.name}"`);
+    } catch (e) {
+      notify(`Rename failed: ${String(e)}`);
+    }
+  };
+
+  const handleSavePersistent = async (rows: number, cols: number, roi: GridROI) => {
+    if (!activeReplicate) return;
+    setSavingPersistent(true);
+    try {
+      if (activeField) {
+        const res = await api.updateGrid(activeField.id, rows, cols, roi, false);
+        setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+        setCells(res.cells);
+      }
+      const saved = await api.saveReplicatePersistent(activeReplicate.id);
+      notify(saved.message);
+    } catch (e) {
+      notify(`Save failed: ${String(e)}`);
+    } finally {
+      setSavingPersistent(false);
+    }
   };
 
   const requestDeleteReplicate = (id: number) => {
@@ -617,11 +657,13 @@ export default function App() {
                 onToggleBrowserGpu={setUseBrowserGpu}
                 onSelectReplicate={loadReplicate}
                 onCreateReplicate={handleCreateReplicate}
+                onRenameReplicate={handleRenameReplicate}
                 onDeleteReplicate={requestDeleteReplicate}
                 onBackupReplicate={handleBackupReplicate}
                 onImportBackup={handleImportBackup}
                 onUploadFiles={handleUploadFiles}
                 onSelectField={loadField}
+                onRenameField={handleRenameField}
                 onDeleteField={requestDeleteField}
                 onAnalyzeCurrent={handleAnalyzeCurrent}
                 onAnalyzeAll={handleAnalyzeAll}
@@ -658,6 +700,8 @@ export default function App() {
             }
             onSetAddMarkerLabels={setAddMarkerLabels}
             onSaveGrid={handleSaveGrid}
+            onSavePersistent={handleSavePersistent}
+            savingPersistent={savingPersistent}
             onSelectCell={setInspectCell}
             onAddManualCell={handleAddManualCell}
             onQuickDeleteCell={handleDeleteCell}

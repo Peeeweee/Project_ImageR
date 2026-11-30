@@ -8,6 +8,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
 from .. import database as db
+from ..cloud_sync import build_replicate_seed_and_save_local
 from ..config import UPLOADS_DIR
 from ..schemas import ReplicateCreate, ReplicateUpdate
 
@@ -220,3 +221,14 @@ def delete_replicate(replicate_id: int):
     if not ok:
         raise HTTPException(status_code=404, detail="Replicate not found")
     return {"deleted": True}
+
+
+@router.post("/{replicate_id}/save-persistent")
+def save_replicate_persistent(replicate_id: int):
+    """Persistently save replicate (images, grids, all cell labels) to saved_datasets/ + GitHub data-sync."""
+    rep = db.get_replicate(replicate_id)
+    if not rep:
+        raise HTTPException(status_code=404, detail="Replicate not found")
+    fields = db.list_fields(replicate_id)
+    cells_by_field = {f["id"]: db.list_cells(f["id"]) for f in fields}
+    return build_replicate_seed_and_save_local(rep, fields, cells_by_field)

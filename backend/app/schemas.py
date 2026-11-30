@@ -23,6 +23,10 @@ class GridROI(BaseModel):
     l_rule: bool = True  # hemocytometer L-rule (include top/left, exclude bottom/right)
 
 
+class FieldRename(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+
+
 class FieldGridUpdate(BaseModel):
     grid_rows: int = Field(4, ge=1, le=20)
     grid_cols: int = Field(4, ge=1, le=20)
