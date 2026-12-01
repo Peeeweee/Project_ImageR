@@ -1,5 +1,22 @@
 import type { CategoryMeta, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle, Replicate } from "./types";
 
+export interface DuplicateMatch {
+  field_id: number;
+  field_name: string;
+  replicate_name: string;
+  matched_field_id: number;
+  matched_field_name: string;
+  matched_replicate_name: string;
+  same_replicate: boolean;
+  match_type: "exact_duplicate" | "near_duplicate" | "repositioned_overlap";
+  confidence: number;
+  overlap_pct: number;
+  inliers: number;
+  rotation_deg: number;
+  shift_px: number;
+  reason: string;
+}
+
 const BASE = "/api";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -56,6 +73,11 @@ export const api = {
       { method: "POST" }
     ),
 
+  scanDuplicates: (replicateId: number, includeCrossReplicate = true) =>
+    req<{ replicate_id: number; fields_scanned: number; matches: DuplicateMatch[] }>(
+      `/replicates/${replicateId}/scan-duplicates?include_cross_replicate=${includeCrossReplicate}`
+    ),
+
   downloadReplicateBackup: async (replicateId: number) => {
     const res = await fetch(`${BASE}/replicates/${replicateId}/backup`, {
       method: "GET",
@@ -90,7 +112,7 @@ export const api = {
     for (const f of files) fd.append("files", f);
     fd.append("grid_rows", String(gridRows));
     fd.append("grid_cols", String(gridCols));
-    return req<{ uploaded: FieldItem[]; count: number }>(`/replicates/${replicateId}/upload`, {
+    return req<{ uploaded: FieldItem[]; count: number; duplicates?: DuplicateMatch[] }>(`/replicates/${replicateId}/upload`, {
       method: "POST",
       body: fd,
     });
@@ -167,6 +189,20 @@ export const api = {
 
   deleteCell: (cellId: number) =>
     req<{ deleted: boolean; field: FieldItem }>(`/cells/${cellId}`, { method: "DELETE" }),
+
+  bulkDeleteCells: (fieldId: number, cell_ids: number[]) =>
+    req<{ deleted_count: number; field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/delete-cells`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cell_ids }),
+    }),
+
+  restoreCells: (fieldId: number, cells: CellItem[]) =>
+    req<{ restored_count: number; field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/restore-cells`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cells }),
+    }),
 
   finetuneModel: () =>
     req<{ status: string; sample_count: number; message?: string; final_loss?: number; device?: string }>(

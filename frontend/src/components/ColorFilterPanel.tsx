@@ -1,5 +1,5 @@
 import React from "react";
-import { Filter, Palette, RotateCcw, Sparkles } from "lucide-react";
+import { Filter, Palette, RotateCcw, Sparkles, Trash2, Undo2 } from "lucide-react";
 import type { CanvasTool, CategoryMeta, FilterMode, OverlayStyle } from "../types";
 
 interface Props {
@@ -39,6 +39,9 @@ interface Props {
   onToggleAddMarkerLabel: (id: string) => void;
   onFinetune: () => void;
   onResetModel: () => void;
+  canUndo: boolean;
+  onRequestDeleteFiltered: () => void;
+  onUndoCells: () => void;
 }
 
 const GROUPS = [
@@ -85,6 +88,9 @@ export const ColorFilterPanel: React.FC<Props> = ({
   onToggleAddMarkerLabel,
   onFinetune,
   onResetModel,
+  canUndo,
+  onRequestDeleteFiltered,
+  onUndoCells,
 }) => {
   const isFiltering = activeFilters.length > 0;
 
@@ -277,6 +283,32 @@ export const ColorFilterPanel: React.FC<Props> = ({
             title="Switch between Match ANY (OR) and Match ALL (AND) when multiple filters are checked"
           >
             {filterMode.toUpperCase()}
+          </button>
+        </div>
+
+        {/* Delete Filtered Cells (this field only) + Undo */}
+        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+          <button
+            disabled={visibleCount === 0}
+            onClick={onRequestDeleteFiltered}
+            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-full bg-red-500/15 hover:bg-red-500/25 disabled:opacity-35 text-red-300 border border-red-400/30 font-medium transition"
+            title={
+              isFiltering
+                ? `Delete the ${visibleCount} filtered cell(s) in THIS field only (asks for confirmation first)`
+                : `Delete all ${visibleCount} cell(s) in THIS field only (asks for confirmation first)`
+            }
+          >
+            <Trash2 className="w-3 h-3" />
+            {isFiltering ? `Delete (${visibleCount})` : `Clear All (${visibleCount})`}
+          </button>
+          <button
+            disabled={!canUndo}
+            onClick={onUndoCells}
+            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-full bg-white/[0.05] hover:bg-cyan-500/20 disabled:opacity-35 text-cyan-200 border border-white/[0.08] hover:border-cyan-400/40 font-medium transition"
+            title="Undo last cell deletion or edit in this field (Ctrl+Z)"
+          >
+            <Undo2 className="w-3 h-3" />
+            Undo
           </button>
         </div>
 

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from .. import database as db
 from ..config import CATEGORY_IDS, UPLOADS_DIR
 from ..ml.classifier import finetune_on_verified_crops, reset_local_model, save_verified_crop
+from ..ml.dedup import compare_fingerprints, extract_fingerprint
 from ..ml.pipeline import analyze_field
 from ..ml.preprocess import default_grid_roi, detect_circular_fov, point_in_grid_roi
 from ..schemas import AnalyzeRequest, CellLabelUpdate, FieldGridUpdate, FieldRename
@@ -23,6 +24,14 @@ class ManualCellCreate(BaseModel):
     cy: float
     labels: List[str]
     radius_px: float = 10.0
+
+
+class BulkCellDelete(BaseModel):
+    cell_ids: List[int]
+
+
+class BulkCellRestore(BaseModel):
+    cells: List[dict]
 
 
 @router.post("/replicates/{replicate_id}/upload")
@@ -79,7 +88,45 @@ async def upload_fields(
         )
         created.append(f_rec)
 
-    return {"uploaded": created, "count": len(created)}
+    # Automatic 3-tier duplicate & repositioned-overlap check against existing fields (all replicates)
+    duplicates = []
+    if created:
+        all_reps = {r["id"]: r["name"] for r in db.list_replicates()}
+        new_ids = {f["id"] for f in created}
+        existing_fps = []
+        for rid, rname in all_reps.items():
+            for ef in db.list_fields(rid):
+                if ef["id"] in new_ids:
+                    continue
+                fp = extract_fingerprint(ef["file_path"], ef["id"], rid, rname, ef["name"])
+                if fp:
+                    existing_fps.append(fp)
+
+        new_fps = []
+        for nf in created:
+            fp = extract_fingerprint(nf["file_path"], nf["id"], replicate_id, rep["name"], nf["name"])
+            if not fp:
+                continue
+            # Check against previously uploaded fields + earlier fields in this same batch
+            for other in existing_fps + new_fps:
+                m = compare_fingerprints(fp, other)
+                if m:
+                    duplicates.append(
+                        {
+                            "field_id": nf["id"],
+                            "field_name": nf["name"],
+                            "replicate_name": rep["name"],
+                            "matched_field_id": other.field_id,
+                            "matched_field_name": other.field_name,
+                            "matched_replicate_name": other.replicate_name,
+                            "same_replicate": other.replicate_id == replicate_id,
+                            **m,
+                        }
+                    )
+                    break
+            new_fps.append(fp)
+
+    return {"uploaded": created, "count": len(created), "duplicates": duplicates}
 
 
 @router.get("/fields/{field_id}")
@@ -310,6 +357,54 @@ def delete_cell(cell_id: int):
             (json.dumps(counts), len(in_roi_cells), field_id),
         )
     return {"deleted": True, "field": db.get_field(field_id)}
+
+
+@router.post("/fields/{field_id}/delete-cells")
+def bulk_delete_field_cells(field_id: int, payload: BulkCellDelete):
+    """Atomically delete specific cell IDs from THIS field only (never affects other fields)."""
+    f = db.get_field(field_id)
+    if not f:
+        raise HTTPException(status_code=404, detail="Field not found")
+    ids = [int(cid) for cid in payload.cell_ids]
+    deleted_count = 0
+    with db.get_conn() as conn:
+        if ids:
+            placeholders = ",".join("?" for _ in ids)
+            cur = conn.execute(
+                f"DELETE FROM cells WHERE field_id = ? AND id IN ({placeholders})",
+                [field_id, *ids],
+            )
+            deleted_count = cur.rowcount
+        all_rows = conn.execute("SELECT labels_json, in_roi FROM cells WHERE field_id = ?", (field_id,)).fetchall()
+        in_roi_cells = [
+            {"labels": json.loads(r["labels_json"]), "in_roi": bool(r["in_roi"])}
+            for r in all_rows
+            if r["in_roi"]
+        ]
+        counts = db.compute_counts_from_cells(in_roi_cells)
+        conn.execute(
+            "UPDATE fields SET counts_json = ?, total_rbcs = ? WHERE id = ?",
+            (json.dumps(counts), len(in_roi_cells), field_id),
+        )
+    return {"deleted_count": deleted_count, "field": db.get_field(field_id), "cells": db.list_cells(field_id)}
+
+
+@router.post("/fields/{field_id}/restore-cells")
+def restore_field_cells(field_id: int, payload: BulkCellRestore):
+    """Restore a field's cells from an Undo snapshot (THIS field only)."""
+    f = db.get_field(field_id)
+    if not f:
+        raise HTTPException(status_code=404, detail="Field not found")
+    updated = db.save_field_analysis(
+        field_id=field_id,
+        cells=payload.cells,
+        median_diameter_px=f.get("median_diameter_px"),
+        analysis_time_ms=int(f.get("analysis_time_ms") or 0),
+        model_used=str(f.get("model_used") or "undo_restore"),
+        fov=f.get("fov"),
+        grid_roi=f.get("grid_roi"),
+    )
+    return {"restored_count": len(payload.cells), "field": updated, "cells": db.list_cells(field_id)}
 
 
 @router.post("/ml/finetune")

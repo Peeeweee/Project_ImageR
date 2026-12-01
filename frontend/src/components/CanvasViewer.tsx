@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Crosshair, Grid3X3, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
+import { Crosshair, EyeOff, Grid3X3, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../api";
 import type { CanvasTool, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle } from "../types";
 
@@ -688,11 +688,11 @@ export const CanvasViewer: React.FC<Props> = ({
               Inspect
             </button>
             <button
-              disabled={gridLocked}
+              disabled={gridLocked || !showGrid}
               onClick={() => onToolChange("grid")}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all ${tool === "grid" && !gridLocked ? "bg-cyan-500 text-white shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all ${tool === "grid" && !gridLocked && showGrid ? "bg-cyan-500 text-white shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
                 }`}
-              title={gridLocked ? "Unlock the grid first to move or resize it" : "Drag corners or inside grid to align"}
+              title={!showGrid ? "Turn Grid On to align it" : gridLocked ? "Unlock the grid first to move or resize it" : "Drag corners or inside grid to align"}
             >
               <Grid3X3 className="w-3.5 h-3.5" />
               Align Grid
@@ -707,111 +707,129 @@ export const CanvasViewer: React.FC<Props> = ({
               Manual Label
             </button>
           </div>
-          <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 ml-1 cursor-pointer select-none px-2 py-1 rounded-full bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] transition" title="Show or hide the counting grid overlay (also applies to image export)">
-            <input
-              type="checkbox"
-              checked={showGrid}
-              onChange={(e) => onShowGridChange(e.target.checked)}
-              className="accent-cyan-500"
-            />
-            Grid
-          </label>
+          <button
+            onClick={() => {
+              const next = !showGrid;
+              onShowGridChange(next);
+              if (!next && tool === "grid") onToolChange("select");
+            }}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all ${
+              showGrid
+                ? "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/35 hover:bg-cyan-500/25"
+                : "bg-white/[0.05] text-zinc-400 border border-white/[0.08] hover:text-zinc-200 hover:bg-white/[0.1]"
+            }`}
+            title={showGrid ? "Remove / hide the counting grid overlay (also applies to exported images)" : "Show the counting grid overlay"}
+          >
+            {showGrid ? <Grid3X3 className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            {showGrid ? "Grid: On" : "No Grid"}
+          </button>
         </div>
 
-        {/* NxN Grid Controls */}
+        {/* NxN Grid Controls (cleanly hidden when Grid is removed) */}
         <div className="flex items-center gap-1.5 text-xs">
-          <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-full border border-white/[0.07]">
-            {GRID_PRESETS.map((p) => (
-              <button
-                key={p.label}
+          {showGrid && (
+            <>
+              <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-full border border-white/[0.07]">
+                {GRID_PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    disabled={gridLocked}
+                    onClick={() => {
+                      setGridRows(p.r);
+                      setGridCols(p.c);
+                      if (field) onSaveGrid(p.r, p.c, roi, false);
+                    }}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all ${gridRows === p.r && gridCols === p.c
+                      ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40"
+                      : "text-zinc-400 hover:text-white"
+                      }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={20}
                 disabled={gridLocked}
-                onClick={() => {
-                  setGridRows(p.r);
-                  setGridCols(p.c);
-                  if (field) onSaveGrid(p.r, p.c, roi, false);
+                value={gridRows}
+                onChange={(e) => {
+                  const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                  setGridRows(v);
+                  if (field) onSaveGrid(v, gridCols, roi, false);
                 }}
-                className={`px-2 py-0.5 rounded-full text-[11px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all ${gridRows === p.r && gridCols === p.c
-                  ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40"
-                  : "text-zinc-400 hover:text-white"
-                  }`}
+                className="w-10 bg-white/[0.04] border border-white/[0.08] rounded-full px-1 py-0.5 text-center text-[11px] font-mono disabled:opacity-40"
+              />
+              <span className="text-zinc-500">×</span>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                disabled={gridLocked}
+                value={gridCols}
+                onChange={(e) => {
+                  const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                  setGridCols(v);
+                  if (field) onSaveGrid(gridRows, v, roi, false);
+                }}
+                className="w-10 bg-white/[0.04] border border-white/[0.08] rounded-full px-1 py-0.5 text-center text-[11px] font-mono disabled:opacity-40"
+              />
+              <label className="flex items-center gap-1 text-[11px] text-zinc-400 ml-0.5" title="Rotate grid (degrees)">
+                <RotateCw className="w-3 h-3" />
+                <input
+                  type="range"
+                  min={-25}
+                  max={25}
+                  step={0.5}
+                  disabled={gridLocked}
+                  value={roi.angle_deg}
+                  onChange={(e) => setRoi({ ...roi, angle_deg: Number(e.target.value) })}
+                  onMouseUp={(e) => {
+                    if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
+                  }}
+                  onTouchEnd={(e) => {
+                    if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
+                  }}
+                  className="w-14 accent-cyan-400 disabled:opacity-40"
+                />
+              </label>
+              <label className="flex items-center gap-1 text-[11px] text-zinc-400 cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={gridLocked}
+                  checked={roi.l_rule}
+                  onChange={(e) => {
+                    const nextRoi = { ...roi, l_rule: e.target.checked };
+                    setRoi(nextRoi);
+                    if (field) onSaveGrid(gridRows, gridCols, nextRoi, false);
+                  }}
+                  className="accent-emerald-500 disabled:opacity-40"
+                />
+                L-Rule
+              </label>
+              <button
+                disabled={!field}
+                onClick={toggleGridLock}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1 transition-all ${
+                  gridLocked
+                    ? "bg-amber-500/20 ring-1 ring-amber-400/50 text-amber-200 hover:bg-amber-500/30"
+                    : "bg-white/[0.05] border border-white/[0.08] text-zinc-300 hover:bg-white/[0.1]"
+                }`}
+                title={gridLocked ? "Grid is locked in place — click to unlock" : "Save & lock grid position so it cannot be accidentally moved"}
               >
-                {p.label}
+                {gridLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                {gridLocked ? "Locked" : "Lock"}
               </button>
-            ))}
-          </div>
-          <input
-            type="number"
-            min={1}
-            max={20}
-            disabled={gridLocked}
-            value={gridRows}
-            onChange={(e) => {
-              const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
-              setGridRows(v);
-              if (field) onSaveGrid(v, gridCols, roi, false);
-            }}
-            className="w-10 bg-white/[0.04] border border-white/[0.08] rounded-full px-1 py-0.5 text-center text-[11px] font-mono disabled:opacity-40"
-          />
-          <span className="text-zinc-500">×</span>
-          <input
-            type="number"
-            min={1}
-            max={20}
-            disabled={gridLocked}
-            value={gridCols}
-            onChange={(e) => {
-              const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
-              setGridCols(v);
-              if (field) onSaveGrid(gridRows, v, roi, false);
-            }}
-            className="w-10 bg-white/[0.04] border border-white/[0.08] rounded-full px-1 py-0.5 text-center text-[11px] font-mono disabled:opacity-40"
-          />
-          <label className="flex items-center gap-1 text-[11px] text-zinc-400 ml-0.5" title="Rotate grid (degrees)">
-            <RotateCw className="w-3 h-3" />
-            <input
-              type="range"
-              min={-25}
-              max={25}
-              step={0.5}
-              disabled={gridLocked}
-              value={roi.angle_deg}
-              onChange={(e) => setRoi({ ...roi, angle_deg: Number(e.target.value) })}
-              onMouseUp={(e) => {
-                if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
-              }}
-              onTouchEnd={(e) => {
-                if (field) onSaveGrid(gridRows, gridCols, { ...roi, angle_deg: Number(e.currentTarget.value) }, false);
-              }}
-              className="w-14 accent-cyan-400 disabled:opacity-40"
-            />
-          </label>
-          <label className="flex items-center gap-1 text-[11px] text-zinc-400 cursor-pointer">
-            <input
-              type="checkbox"
-              disabled={gridLocked}
-              checked={roi.l_rule}
-              onChange={(e) => {
-                const nextRoi = { ...roi, l_rule: e.target.checked };
-                setRoi(nextRoi);
-                if (field) onSaveGrid(gridRows, gridCols, nextRoi, false);
-              }}
-              className="accent-emerald-500 disabled:opacity-40"
-            />
-            L-Rule
-          </label>
-          <button
-            disabled={!field}
-            onClick={toggleGridLock}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1 transition-all ${
-              gridLocked
-                ? "bg-amber-500/20 ring-1 ring-amber-400/50 text-amber-200 hover:bg-amber-500/30"
-                : "bg-white/[0.05] border border-white/[0.08] text-zinc-300 hover:bg-white/[0.1]"
-            }`}
-            title={gridLocked ? "Grid is locked in place — click to unlock" : "Save & lock grid position so it cannot be accidentally moved"}
-          >
-            {gridLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-            {gridLocked ? "Locked" : "Lock"}
-          </button>
+              <button
+                disabled={!field}
+                onClick={() => onSaveGrid(gridRows, gridCols, roi, true)}
+                className="px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 ring-1 ring-cyan-400/40 text-[11px] font-medium text-cyan-200 transition"
+              >
+                Apply All
+              </button>
+            </>
+          )}
           <button
             disabled={!field || savingPersistent}
             onClick={() => onSavePersistent(gridRows, gridCols, roi)}
@@ -820,13 +838,6 @@ export const CanvasViewer: React.FC<Props> = ({
           >
             <Save className="w-3 h-3" />
             {savingPersistent ? "Saving..." : "Save"}
-          </button>
-          <button
-            disabled={!field}
-            onClick={() => onSaveGrid(gridRows, gridCols, roi, true)}
-            className="px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 ring-1 ring-cyan-400/40 text-[11px] font-medium text-cyan-200 transition"
-          >
-            Apply All
           </button>
         </div>
       </div>

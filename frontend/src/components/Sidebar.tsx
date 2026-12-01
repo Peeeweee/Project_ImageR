@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { ArchiveRestore, Check, Download, FolderUp, ImagePlus, Layers, Pencil, Play, Plus, Trash2, Zap } from "lucide-react";
+import { ArchiveRestore, Check, Download, FolderUp, ImagePlus, Layers, Pencil, Play, Plus, ScanSearch, Trash2, Zap } from "lucide-react";
 import type { FieldItem, Replicate } from "../types";
 
 interface Props {
@@ -26,6 +26,8 @@ interface Props {
   onDeleteField: (id: number) => void;
   onAnalyzeCurrent: () => void;
   onAnalyzeAll: () => void;
+  onScanDuplicates: () => void;
+  scanningDuplicates: boolean;
 }
 
 export const Sidebar: React.FC<Props> = ({
@@ -52,6 +54,8 @@ export const Sidebar: React.FC<Props> = ({
   onDeleteField,
   onAnalyzeCurrent,
   onAnalyzeAll,
+  onScanDuplicates,
+  scanningDuplicates,
 }) => {
   const [newRepName, setNewRepName] = useState("");
   const [editingRepId, setEditingRepId] = useState<number | null>(null);
@@ -305,6 +309,16 @@ export const Sidebar: React.FC<Props> = ({
             All Fields
           </button>
         </div>
+
+        <button
+          disabled={!activeReplicate || fields.length === 0 || scanningDuplicates}
+          onClick={onScanDuplicates}
+          className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-white/[0.04] hover:bg-amber-500/15 disabled:opacity-40 text-[11px] font-medium text-amber-200 border border-white/[0.08] hover:border-amber-400/40 transition"
+          title="Scan for exact duplicates, near-duplicates, or repositioned/overlapping captures of the same microscope spot"
+        >
+          <ScanSearch className="w-3.5 h-3.5 text-amber-400" />
+          {scanningDuplicates ? "Scanning Specimens..." : "Check Duplicates / Overlaps"}
+        </button>
 
         {batchProgress && (
           <div className="text-[11px] text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 rounded-xl px-3 py-1.5 animate-pulse">

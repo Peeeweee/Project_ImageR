@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Cpu, Download, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
-import { api } from "./api";
+import { api, type DuplicateMatch } from "./api";
 import { detectBrowserGpuSupport, runBrowserRbcDetector } from "./ml/browserDetector";
 import { CanvasViewer } from "./components/CanvasViewer";
 import { CellInspectModal } from "./components/CellInspectModal";
@@ -115,16 +115,20 @@ export default function App() {
 
   const [analyzing, setAnalyzing] = useState(false);
   const [savingPersistent, setSavingPersistent] = useState(false);
+  const [scanningDuplicates, setScanningDuplicates] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[] | null>(null);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [finetuning, setFinetuning] = useState(false);
   const [inspectCell, setInspectCell] = useState<CellItem | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{
-    type: "replicate" | "field";
+    type: "replicate" | "field" | "filtered_cells";
     id: number;
     name: string;
     detail: string;
+    cellIds?: number[];
   } | null>(null);
+  const [undoStack, setUndoStack] = useState<Record<number, CellItem[][]>>({});
   const [toast, setToast] = useState<string | null>(null);
 
   // Resizable & collapsible panel state (Left, Right, Bottom)
@@ -268,9 +272,9 @@ export default function App() {
     return val > 0.2 && val < 50 ? val : 2.8;
   })();
   const inRoiCells = cells.filter((c) => c.in_roi);
-  const visibleCount =
+  const matchingInRoiCells =
     activeFilters.length === 0
-      ? inRoiCells.length
+      ? inRoiCells
       : inRoiCells.filter((c) => {
           const s = new Set(c.labels);
           if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
@@ -279,7 +283,46 @@ export default function App() {
           return filterMode === "all"
             ? activeFilters.every((f) => s.has(f))
             : activeFilters.some((f) => s.has(f));
-        }).length;
+        });
+  const visibleCount = matchingInRoiCells.length;
+
+  const pushUndoSnapshot = (fieldId: number, snapshot: CellItem[]) => {
+    setUndoStack((prev) => {
+      const list = prev[fieldId] || [];
+      return { ...prev, [fieldId]: [...list.slice(-14), snapshot] };
+    });
+  };
+
+  const handleUndoCells = async () => {
+    if (!activeField) return;
+    const stack = undoStack[activeField.id] || [];
+    if (stack.length === 0) return;
+    const prevSnapshot = stack[stack.length - 1];
+    setUndoStack((prev) => ({ ...prev, [activeField.id]: stack.slice(0, -1) }));
+    try {
+      const res = await api.restoreCells(activeField.id, prevSnapshot);
+      setCells(res.cells);
+      setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+      notify(`Undid change — restored ${res.field.total_rbcs} RBCs in ${activeField.name}`);
+    } catch (e) {
+      notify(`Undo failed: ${String(e)}`);
+    }
+  };
+
+  // Support Ctrl+Z keyboard shortcut for instant Undo in active field
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+        if (activeField && (undoStack[activeField.id]?.length || 0) > 0) {
+          e.preventDefault();
+          handleUndoCells();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeField?.id, undoStack]);
 
   const handleCreateReplicate = async (name: string) => {
     const { replicate } = await api.createReplicate(name, 4, 4);
@@ -329,6 +372,32 @@ export default function App() {
     }
   };
 
+  const handleScanDuplicates = async () => {
+    if (!activeReplicate) return;
+    setScanningDuplicates(true);
+    try {
+      const res = await api.scanDuplicates(activeReplicate.id, true);
+      if (res.matches.length === 0) {
+        notify(`All ${res.fields_scanned} fields are unique — no duplicates or overlapping captures!`);
+      } else {
+        setDuplicateMatches(res.matches);
+      }
+    } catch (e) {
+      notify(`Duplicate scan failed: ${String(e)}`);
+    } finally {
+      setScanningDuplicates(false);
+    }
+  };
+
+  const handleRemoveDuplicateField = async (fieldId: number) => {
+    await handleDeleteField(fieldId);
+    setDuplicateMatches((prev) => {
+      if (!prev) return null;
+      const next = prev.filter((m) => m.field_id !== fieldId && m.matched_field_id !== fieldId);
+      return next.length > 0 ? next : null;
+    });
+  };
+
   const requestDeleteReplicate = (id: number) => {
     const rep = replicates.find((r) => r.id === id);
     const fCount = rep?.field_count ?? 0;
@@ -351,14 +420,39 @@ export default function App() {
     });
   };
 
+  const requestDeleteFilteredCells = () => {
+    if (!activeField || matchingInRoiCells.length === 0) return;
+    const filterNames =
+      activeFilters.length > 0
+        ? activeFilters.map((id) => categories.find((c) => c.id === id)?.label || id).join(", ")
+        : "All Cells";
+    setPendingDelete({
+      type: "filtered_cells",
+      id: activeField.id,
+      name: `${activeField.name} — ${filterNames} (${matchingInRoiCells.length} cells)`,
+      detail: `Are you sure you want to delete ${matchingInRoiCells.length} labeled cell(s) matching "${filterNames}" in ${activeField.name}? Only THIS field will be modified (other fields in this replicate will NOT be touched). You can click Undo (or Ctrl+Z) anytime to restore them.`,
+      cellIds: matchingInRoiCells.map((c) => c.id),
+    });
+  };
+
   const confirmPendingDelete = async () => {
     if (!pendingDelete) return;
     const target = pendingDelete;
     setPendingDelete(null);
     if (target.type === "replicate") {
       await handleDeleteReplicate(target.id);
-    } else {
+    } else if (target.type === "field") {
       await handleDeleteField(target.id);
+    } else if (target.type === "filtered_cells" && target.cellIds) {
+      pushUndoSnapshot(target.id, cells);
+      try {
+        const res = await api.bulkDeleteCells(target.id, target.cellIds);
+        setCells(res.cells);
+        setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+        notify(`Deleted ${res.deleted_count} cell(s) from ${activeField?.name || "field"} — click Undo to restore`);
+      } catch (e) {
+        notify(`Delete failed: ${String(e)}`);
+      }
     }
   };
 
@@ -410,7 +504,12 @@ export default function App() {
       await refreshReplicates();
       const firstNewId = res.uploaded.length > 0 ? res.uploaded[0].id : undefined;
       await loadReplicate(targetRep.id, firstNewId);
-      notify(`Uploaded ${res.count} field image(s)`);
+      if (res.duplicates && res.duplicates.length > 0) {
+        setDuplicateMatches(res.duplicates);
+        notify(`Warning: ${res.duplicates.length} duplicate/overlapping specimen(s) detected!`);
+      } else {
+        notify(`Uploaded ${res.count} unique field image(s)`);
+      }
     } catch (e) {
       notify(`Upload failed: ${String(e)}`);
     } finally {
@@ -521,12 +620,13 @@ export default function App() {
   };
 
   const handleDeleteCell = async (cellId: number) => {
+    if (activeField) pushUndoSnapshot(activeField.id, cells);
     try {
       const res = await api.deleteCell(cellId);
       setCells((prev) => prev.filter((c) => c.id !== cellId));
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setInspectCell(null);
-      notify("Removed marker");
+      notify("Removed marker (Ctrl+Z to Undo)");
     } catch (e) {
       setInspectCell(null);
       if (activeFieldId) await loadField(activeFieldId);
@@ -690,6 +790,8 @@ export default function App() {
                 onDeleteField={requestDeleteField}
                 onAnalyzeCurrent={handleAnalyzeCurrent}
                 onAnalyzeAll={handleAnalyzeAll}
+                onScanDuplicates={handleScanDuplicates}
+                scanningDuplicates={scanningDuplicates}
               />
             </div>
             <div
@@ -875,6 +977,9 @@ export default function App() {
                 }
                 onFinetune={handleFinetune}
                 onResetModel={handleResetModel}
+                canUndo={Boolean(activeField && (undoStack[activeField.id]?.length || 0) > 0)}
+                onRequestDeleteFiltered={requestDeleteFilteredCells}
+                onUndoCells={handleUndoCells}
               />
             </div>
           </>
@@ -926,6 +1031,116 @@ export default function App() {
         />
       )}
 
+      {duplicateMatches && duplicateMatches.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setDuplicateMatches(null)}
+        >
+          <div
+            className="w-full max-w-2xl hero-surface hero-modal rounded-3xl overflow-hidden border border-amber-400/35"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-amber-500/10 border-b border-white/[0.06] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-2xl bg-amber-500/20 text-amber-300">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-amber-100">
+                    Duplicate or Repositioned Specimen Detected ({duplicateMatches.length})
+                  </h3>
+                  <p className="text-[11px] text-amber-200/75">
+                    Matched via SHA-256, perceptual hash, and SIFT + RANSAC RBC landmark geometry
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setDuplicateMatches(null)}
+                className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs text-zinc-200"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 max-h-[65vh] overflow-y-auto">
+              {duplicateMatches.map((m, idx) => (
+                <div
+                  key={`${m.field_id}-${m.matched_field_id}-${idx}`}
+                  className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          m.match_type === "exact_duplicate"
+                            ? "bg-red-500/20 text-red-300 ring-1 ring-red-400/40"
+                            : m.match_type === "near_duplicate"
+                            ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40"
+                            : "bg-purple-500/20 text-purple-200 ring-1 ring-purple-400/40"
+                        }`}
+                      >
+                        {m.match_type === "exact_duplicate"
+                          ? "Exact Duplicate"
+                          : m.match_type === "near_duplicate"
+                          ? "Near Duplicate"
+                          : "Repositioned Overlap"}
+                      </span>
+                      <span className="text-zinc-200 font-semibold">
+                        {m.replicate_name} / {m.field_name}
+                      </span>
+                      <span className="text-zinc-500">↔</span>
+                      <span className="text-cyan-300 font-semibold">
+                        {m.matched_replicate_name} / {m.matched_field_name}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveDuplicateField(m.field_id)}
+                      className="px-3 py-1 rounded-full bg-red-500/20 hover:bg-red-500/35 text-red-200 text-[11px] font-semibold transition"
+                    >
+                      Remove {m.field_name}
+                    </button>
+                  </div>
+
+                  <div className="text-[11px] text-zinc-400 font-mono">{m.reason}</div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="space-y-1">
+                      <div className="text-[10px] text-zinc-400 truncate">
+                        Flagged: <strong className="text-zinc-200">{m.replicate_name} / {m.field_name}</strong>
+                      </div>
+                      <img
+                        src={api.fieldImageUrl(m.field_id)}
+                        alt={m.field_name}
+                        className="w-full h-32 object-cover rounded-xl border border-white/[0.08] bg-black"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-[10px] text-zinc-400 truncate">
+                        Matches: <strong className="text-cyan-300">{m.matched_replicate_name} / {m.matched_field_name}</strong>
+                      </div>
+                      <img
+                        src={api.fieldImageUrl(m.matched_field_id)}
+                        alt={m.matched_field_name}
+                        className="w-full h-32 object-cover rounded-xl border border-white/[0.08] bg-black"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="px-5 py-3 bg-white/[0.02] border-t border-white/[0.06] flex justify-end gap-2">
+              <button
+                onClick={() => setDuplicateMatches(null)}
+                className="px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition"
+              >
+                Keep Remaining
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {pendingDelete && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
@@ -941,7 +1156,7 @@ export default function App() {
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-red-100">
-                  Delete {pendingDelete.type === "replicate" ? "Replicate" : "Field"}?
+                  Delete {pendingDelete.type === "replicate" ? "Replicate" : pendingDelete.type === "field" ? "Field" : "Filtered Cells"}?
                 </h3>
                 <p className="text-[11px] text-red-300/80 font-medium truncate">
                   {pendingDelete.name}

@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from .. import database as db
 from ..cloud_sync import build_replicate_seed_and_save_local
 from ..config import UPLOADS_DIR
+from ..ml.dedup import compare_fingerprints, extract_fingerprint
 from ..schemas import ReplicateCreate, ReplicateUpdate
 
 router = APIRouter(prefix="/api/replicates", tags=["replicates"])
@@ -232,3 +233,70 @@ def save_replicate_persistent(replicate_id: int):
     fields = db.list_fields(replicate_id)
     cells_by_field = {f["id"]: db.list_cells(f["id"]) for f in fields}
     return build_replicate_seed_and_save_local(rep, fields, cells_by_field)
+
+
+@router.get("/{replicate_id}/scan-duplicates")
+def scan_replicate_duplicates(replicate_id: int, include_cross_replicate: bool = True):
+    """Scan a replicate for exact duplicates, near-duplicates, and repositioned/overlapping microscope fields."""
+    rep = db.get_replicate(replicate_id)
+    if not rep:
+        raise HTTPException(status_code=404, detail="Replicate not found")
+
+    target_fields = db.list_fields(replicate_id)
+    target_fps = []
+    for f in target_fields:
+        fp = extract_fingerprint(f["file_path"], f["id"], replicate_id, rep["name"], f["name"])
+        if fp:
+            target_fps.append(fp)
+
+    matches = []
+    # 1. Within-replicate pairs
+    for i in range(len(target_fps)):
+        for j in range(i + 1, len(target_fps)):
+            m = compare_fingerprints(target_fps[j], target_fps[i])
+            if m:
+                matches.append(
+                    {
+                        "field_id": target_fps[j].field_id,
+                        "field_name": target_fps[j].field_name,
+                        "replicate_name": rep["name"],
+                        "matched_field_id": target_fps[i].field_id,
+                        "matched_field_name": target_fps[i].field_name,
+                        "matched_replicate_name": rep["name"],
+                        "same_replicate": True,
+                        **m,
+                    }
+                )
+
+    # 2. Cross-replicate pairs (catches same specimen accidentally uploaded to another replicate!)
+    if include_cross_replicate:
+        for other_rep in db.list_replicates():
+            if other_rep["id"] == replicate_id:
+                continue
+            other_fps = []
+            for of in db.list_fields(other_rep["id"]):
+                fp = extract_fingerprint(of["file_path"], of["id"], other_rep["id"], other_rep["name"], of["name"])
+                if fp:
+                    other_fps.append(fp)
+            for tfp in target_fps:
+                for ofp in other_fps:
+                    m = compare_fingerprints(tfp, ofp)
+                    if m:
+                        matches.append(
+                            {
+                                "field_id": tfp.field_id,
+                                "field_name": tfp.field_name,
+                                "replicate_name": rep["name"],
+                                "matched_field_id": ofp.field_id,
+                                "matched_field_name": ofp.field_name,
+                                "matched_replicate_name": other_rep["name"],
+                                "same_replicate": False,
+                                **m,
+                            }
+                        )
+
+    return {
+        "replicate_id": replicate_id,
+        "fields_scanned": len(target_fps),
+        "matches": matches,
+    }
