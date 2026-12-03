@@ -57,8 +57,12 @@ const LABEL_PRIORITY = [
 ];
 
 function pickPrimaryLabel(cellLabels: string[], activeFilters: string[]): string {
+  const expanded = new Set(cellLabels);
+  if (cellLabels.some((l) => l !== "normal" && l !== "size_normal")) {
+    expanded.add("abnormal_cells");
+  }
   const pool =
-    activeFilters.length > 0 ? cellLabels.filter((l) => activeFilters.includes(l)) : cellLabels;
+    activeFilters.length > 0 ? Array.from(expanded).filter((l) => activeFilters.includes(l)) : Array.from(expanded);
   for (const p of LABEL_PRIORITY) {
     if (pool.includes(p)) return p;
   }
@@ -242,14 +246,22 @@ export const CanvasViewer: React.FC<Props> = ({
     if (!inside) return false;
     if (verifiedFilter === "verified" && !c.is_verified) return false;
     if (verifiedFilter === "unverified" && c.is_verified) return false;
-    if (activeFilters.length === 0) return true;
-    const set = new Set(c.labels);
-    if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
-      set.add("abnormal_cells");
+    // True layer-visibility checkboxes: unchecked = hidden, empty = hide all!
+    if (activeFilters.length === 0) return false;
+
+    const abnLabels = c.labels.filter((l) => l !== "normal" && l !== "size_normal");
+    const isAbnormal = abnLabels.length > 0;
+    if (!isAbnormal) {
+      // Baseline / normal-only RBCs are shown iff "Total Red Blood Cells" ("normal") is checked
+      return activeFilters.includes("normal");
     }
+
+    const abnSet = new Set<string>([...abnLabels, "abnormal_cells"]);
+    const checkedAbn = activeFilters.filter((f) => f !== "normal" && f !== "size_normal");
+    if (checkedAbn.length === 0) return false;
     return filterMode === "all"
-      ? activeFilters.every((f) => set.has(f))
-      : activeFilters.some((f) => set.has(f));
+      ? checkedAbn.every((f) => abnSet.has(f))
+      : checkedAbn.some((f) => abnSet.has(f));
   };
 
   useEffect(() => {
@@ -453,7 +465,8 @@ export const CanvasViewer: React.FC<Props> = ({
           drawnLabelScreenPts.push([sx, sy]);
           const fontSize = Math.max(8, Math.round(9.5 * markerScale * invZ));
           ctx.font = `600 ${fontSize}px Arial, sans-serif`;
-          const txt = String(activeFilters.length > 0 ? shownIdx : cell.cell_index);
+          // Consistent sequential numbering (1..N) for visible markers — never jumps to stale DB indices like 135+
+          const txt = String(shownIdx);
           const tx = cell.cx + 4 * markerScale * invZ;
           const ty = cell.cy + 10 * markerScale * invZ;
           ctx.lineWidth = 2.2 * invZ;
@@ -921,7 +934,7 @@ export const CanvasViewer: React.FC<Props> = ({
                 title="Click to select label (Ctrl+Click to multi-stamp). Hotkey: press number key."
               >
                 <span className="w-2.5 h-2.5 rounded-full ring-1 ring-white/30" style={{ backgroundColor: hex }} />
-                <span>{cat.label}</span>
+                <span>{cat.id === "normal" ? "Total Red Blood Cells" : cat.label}</span>
                 <kbd className="text-[9px] font-mono text-zinc-400 bg-black/30 px-1.5 py-0.2 rounded-full">{keyHint}</kbd>
               </button>
             );

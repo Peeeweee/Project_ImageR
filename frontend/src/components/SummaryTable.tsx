@@ -22,8 +22,9 @@ export const SummaryTable: React.FC<Props> = ({
 }) => {
   if (!replicate) return null;
 
-  const visibleCats =
-    activeFilters.length > 0 ? categories.filter((c) => activeFilters.includes(c.id)) : categories;
+  // Always keep all table columns visible so hiding canvas layers (like Total Red Blood Cells)
+  // never hides the Normal / Abnormal / Total breakdown while stamping!
+  const visibleCats = categories;
 
   const shapeCats = visibleCats.filter((c) => c.group === "cell_shape");
   const sizeCats = visibleCats.filter((c) => c.group === "size_variation");
@@ -35,18 +36,29 @@ export const SummaryTable: React.FC<Props> = ({
   const colTotals: Record<string, number> = {};
   for (const c of ordered) colTotals[c.id] = 0;
   let grandTotal = 0;
-  let grandNormal = 0;
+  let grandAbnormal = 0;
 
   for (const f of fields) {
-    grandTotal += f.total_rbcs || 0;
-    grandNormal += f.counts?.["normal"] || 0;
+    const fTotal = f.total_rbcs || 0;
+    const fAbn = f.counts?.["abnormal_cells"] ?? Math.max(0, fTotal - (f.counts?.["normal"] || 0));
+    const fNorm = Math.max(0, fTotal - fAbn);
+    grandTotal += fTotal;
+    grandAbnormal += fAbn;
     for (const c of ordered) {
-      colTotals[c.id] += f.counts?.[c.id] || 0;
+      if (c.id === "normal") {
+        colTotals[c.id] += fNorm;
+      } else if (c.id === "abnormal_cells") {
+        colTotals[c.id] += fAbn;
+      } else {
+        colTotals[c.id] += f.counts?.[c.id] || 0;
+      }
     }
   }
-  const grandUniqueAbnormal = Math.max(0, grandTotal - grandNormal);
+  const grandNormal = Math.max(0, grandTotal - grandAbnormal);
+  const grandUniqueAbnormal = grandAbnormal;
   const normalPct = grandTotal > 0 ? ((grandNormal / grandTotal) * 100).toFixed(1) : "0.0";
   const abnormalPct = grandTotal > 0 ? ((grandUniqueAbnormal / grandTotal) * 100).toFixed(1) : "0.0";
+  const isFilteredView = activeFilters.length < categories.length;
 
   return (
     <div className="h-full w-full hero-surface rounded-2xl overflow-hidden flex flex-col">
@@ -61,9 +73,9 @@ export const SummaryTable: React.FC<Props> = ({
               >
                 <span className="inline-flex items-center gap-2">
                   <span>{replicate.name.toUpperCase()}</span>
-                  {activeFilters.length > 0 && (
+                  {isFilteredView && (
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full pi-pill-soft">
-                      FILTERED VIEW
+                      CANVAS LAYER FILTERED ({activeFilters.length}/{categories.length})
                     </span>
                   )}
                 </span>
@@ -93,8 +105,8 @@ export const SummaryTable: React.FC<Props> = ({
                     }`}
                     title={
                       c.id === "normal"
-                        ? "Normal RBCs (click to filter canvas)"
-                        : "Abnormal RBCs with ≥1 trait (click to filter canvas)"
+                        ? "Normal RBCs = Total RBCs in Field − Abnormal Cells (click to toggle baseline dots on canvas)"
+                        : "Abnormal Cells (click to toggle on canvas)"
                     }
                   >
                     {c.id === "normal" ? "Normal RBCs" : c.label}
@@ -161,9 +173,9 @@ export const SummaryTable: React.FC<Props> = ({
           </thead>
           <tbody>
             {fields.map((f) => {
-              const fNormal = f.counts?.["normal"] ?? 0;
               const fTotal = f.total_rbcs ?? 0;
-              const fUniqueAbn = Math.max(0, fTotal - fNormal);
+              const fUniqueAbn = f.counts?.["abnormal_cells"] ?? Math.max(0, fTotal - (f.counts?.["normal"] ?? 0));
+              const fNormal = Math.max(0, fTotal - fUniqueAbn);
               const isSelected = f.id === activeFieldId;
               return (
                 <tr
@@ -179,11 +191,19 @@ export const SummaryTable: React.FC<Props> = ({
                   <td style={{ borderColor: "var(--table-border)" }} className="border py-1 px-2 font-medium text-left">
                     {f.name}
                   </td>
-                  {ordered.map((c) => (
-                    <td key={c.id} style={{ borderColor: "var(--table-border)" }} className="border py-1 px-2 font-mono">
-                      {f.counts?.[c.id] ?? 0}
-                    </td>
-                  ))}
+                  {ordered.map((c) => {
+                    const val =
+                      c.id === "normal"
+                        ? fNormal
+                        : c.id === "abnormal_cells"
+                        ? fUniqueAbn
+                        : f.counts?.[c.id] ?? 0;
+                    return (
+                      <td key={c.id} style={{ borderColor: "var(--table-border)" }} className="border py-1 px-2 font-mono">
+                        {val}
+                      </td>
+                    );
+                  })}
                   <td
                     style={{ borderColor: "var(--table-border)" }}
                     className="border py-1 px-2 font-mono font-bold text-emerald-500"

@@ -24,7 +24,7 @@ import type {
 } from "./types";
 
 const DEFAULT_CATEGORIES: CategoryMeta[] = [
-  { id: "normal", label: "Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#ffffff" },
+  { id: "normal", label: "Total Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#ffffff" },
   { id: "abnormal_cells", label: "Abnormal Cells", group: "baseline", group_label: "Baseline", default_color: "#ec4899" },
   { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#ef4444" },
   { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#f97316" },
@@ -96,7 +96,8 @@ export default function App() {
   const [activeFieldId, setActiveFieldId] = useState<number | null>(null);
   const [cells, setCells] = useState<CellItem[]>([]);
 
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  // Layer-visibility checkboxes: all categories start CHECKED (visible); uncheck any category to hide it!
+  const [activeFilters, setActiveFilters] = useState<string[]>(() => DEFAULT_CATEGORIES.map((c) => c.id));
   const [filterMode, setFilterMode] = useState<FilterMode>("any");
   const [verifiedFilter, setVerifiedFilter] = useState<VerifiedFilter>("all");
   const [sensitivity, setSensitivity] = useState<SensitivityMode>(() =>
@@ -329,14 +330,18 @@ export default function App() {
   const matchingInRoiCells = inRoiCells.filter((c) => {
     if (verifiedFilter === "verified" && !c.is_verified) return false;
     if (verifiedFilter === "unverified" && c.is_verified) return false;
-    if (activeFilters.length === 0) return true;
-    const s = new Set(c.labels);
-    if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
-      s.add("abnormal_cells");
+    if (activeFilters.length === 0) return false;
+    const abnLabels = c.labels.filter((l) => l !== "normal" && l !== "size_normal");
+    const isAbnormal = abnLabels.length > 0;
+    if (!isAbnormal) {
+      return activeFilters.includes("normal");
     }
+    const abnSet = new Set<string>([...abnLabels, "abnormal_cells"]);
+    const checkedAbn = activeFilters.filter((f) => f !== "normal" && f !== "size_normal");
+    if (checkedAbn.length === 0) return false;
     return filterMode === "all"
-      ? activeFilters.every((f) => s.has(f))
-      : activeFilters.some((f) => s.has(f));
+      ? checkedAbn.every((f) => abnSet.has(f))
+      : checkedAbn.some((f) => abnSet.has(f));
   });
   const visibleCount = matchingInRoiCells.length;
 
@@ -1101,9 +1106,10 @@ export default function App() {
                   setActiveFilters((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
                 }
                 onOnlyFilter={(id) => setActiveFilters([id])}
-                onNormalOnly={() => setActiveFilters(["normal"])}
+                onHideAll={() => setActiveFilters([])}
                 onAbnormalOnly={() =>
                   setActiveFilters([
+                    "abnormal_cells",
                     "target_cell",
                     "teardrop_cell",
                     "pencil_shape",
@@ -1115,7 +1121,7 @@ export default function App() {
                   ])
                 }
                 onClearFilters={() => {
-                  setActiveFilters([]);
+                  setActiveFilters(categories.map((c) => c.id));
                   setVerifiedFilter("all");
                 }}
                 onFilterModeChange={setFilterMode}

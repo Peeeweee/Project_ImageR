@@ -41,7 +41,7 @@ interface Props {
   onResetColors: () => void;
   onToggleFilter: (id: string) => void;
   onOnlyFilter: (id: string) => void;
-  onNormalOnly: () => void;
+  onHideAll: () => void;
   onAbnormalOnly: () => void;
   onClearFilters: () => void;
   onFilterModeChange: (m: FilterMode) => void;
@@ -101,7 +101,7 @@ export const ColorFilterPanel: React.FC<Props> = ({
   onResetColors,
   onToggleFilter,
   onOnlyFilter,
-  onNormalOnly,
+  onHideAll,
   onAbnormalOnly,
   onClearFilters,
   onFilterModeChange,
@@ -122,8 +122,9 @@ export const ColorFilterPanel: React.FC<Props> = ({
   onRequestDeleteFiltered,
   onUndoCells,
 }) => {
-  const isFiltering = activeFilters.length > 0 || verifiedFilter !== "all";
-  const isNormalOnly = activeFilters.length === 1 && activeFilters[0] === "normal";
+  const isAllVisible = activeFilters.length >= categories.length && verifiedFilter === "all";
+  const isNoneVisible = activeFilters.length === 0;
+  const isFiltering = !isAllVisible;
 
   return (
     <aside className="w-full hero-surface rounded-2xl flex flex-col h-full overflow-y-auto p-3.5 space-y-4">
@@ -293,36 +294,39 @@ export const ColorFilterPanel: React.FC<Props> = ({
           </span>
         </div>
 
-        {/* Quick Filter Presets */}
+        {/* Quick Layer Visibility Presets */}
         <div className="grid grid-cols-4 gap-1 text-[10px]">
           <button
             onClick={onClearFilters}
             className={`py-1.5 rounded-full font-medium transition-all ${
-              !isFiltering ? "pi-pill-active" : "pi-elevated pi-text-sub hover:bg-[var(--surface-hover)]"
+              isAllVisible ? "pi-pill-active" : "pi-elevated pi-text-sub hover:bg-[var(--surface-hover)]"
             }`}
+            title="Show all categories on canvas"
           >
-            All
+            Show All
           </button>
           <button
-            onClick={onNormalOnly}
+            onClick={onHideAll}
             className={`py-1.5 rounded-full font-medium transition-all ${
-              isNormalOnly
-                ? "bg-emerald-500 text-white shadow-sm"
-                : "pi-elevated text-emerald-500 hover:bg-emerald-500/15"
+              isNoneVisible
+                ? "pi-pill-active"
+                : "pi-elevated pi-text-sub hover:bg-[var(--surface-hover)]"
             }`}
+            title="Uncheck and hide all markers on canvas"
           >
-            Normal
+            Hide All
           </button>
           <button
             onClick={onAbnormalOnly}
             className="py-1.5 rounded-full pi-elevated text-amber-500 hover:bg-amber-500/15 font-medium transition"
+            title="Hide Total Red Blood Cells and show only Abnormal categories"
           >
             Abnormal
           </button>
           <button
             onClick={() => onFilterModeChange(filterMode === "any" ? "all" : "any")}
             className="py-1.5 rounded-full pi-elevated pi-text-sub hover:bg-[var(--surface-hover)] font-mono font-semibold transition"
-            title="Switch between Match ANY (OR) and Match ALL (AND) when multiple filters are checked"
+            title="Switch between Match ANY (OR) and Match ALL (AND) for abnormal traits"
           >
             {filterMode.toUpperCase()}
           </button>
@@ -456,20 +460,25 @@ export const ColorFilterPanel: React.FC<Props> = ({
                         <span
                           onClick={() => onToggleFilter(cat.id)}
                           className="truncate cursor-pointer select-none hover:pi-accent-text"
+                          title={
+                            cat.id === "normal"
+                              ? "Uncheck to hide baseline Total RBC dots while labeling Abnormal & traits"
+                              : `Toggle visibility of ${cat.label}`
+                          }
                         >
-                          {cat.id === "normal" ? "Normal RBCs" : cat.label}
+                          {cat.id === "normal" ? "Total Red Blood Cells" : cat.label}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => onOnlyFilter(cat.id)}
                           className="opacity-55 group-hover:opacity-100 px-2 py-0.5 rounded-full pi-elevated hover:bg-[var(--accent)] hover:text-white text-[10px] pi-text-sub transition"
-                          title={`Show ONLY ${cat.label}`}
+                          title={`Show ONLY ${cat.id === "normal" ? "Total Red Blood Cells" : cat.label}`}
                         >
                           Only
                         </button>
                         <span className="font-mono text-[11px] font-semibold pi-text min-w-[26px] text-right">
-                          {counts[cat.id] ?? 0}
+                          {cat.id === "normal" ? totalCount : counts[cat.id] ?? 0}
                         </span>
                       </div>
                     </div>

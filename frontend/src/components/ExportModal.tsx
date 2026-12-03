@@ -39,9 +39,10 @@ export const ExportModal: React.FC<Props> = ({
 }) => {
   const [format, setFormat] = useState<"xlsx" | "docx" | "csv" | "json" | "png_zip" | "full_bundle">("full_bundle");
   const [targetScope, setTargetScope] = useState<"this_field" | "all_fields" | "all_replicates">("all_fields");
-  const [mode, setMode] = useState<"whole" | "selective">(activeFilters.length > 0 ? "selective" : "whole");
+  const isPartialFilter = activeFilters.length > 0 && activeFilters.length < categories.length;
+  const [mode, setMode] = useState<"whole" | "selective">(isPartialFilter ? "selective" : "whole");
   const [selected, setSelected] = useState<string[]>(
-    activeFilters.length > 0 ? activeFilters : categories.map((c) => c.id)
+    isPartialFilter ? activeFilters : categories.map((c) => c.id)
   );
   const [includeTotal, setIncludeTotal] = useState(true);
   const [busy, setBusy] = useState(false);
