@@ -8,6 +8,7 @@ import numpy as np
 from scipy.ndimage import find_objects
 
 from ..config import MODELS_DIR
+from ..hardware import get_hardware_profile
 from .preprocess import point_in_grid_roi
 
 _CELLPOSE_MODEL = None
@@ -26,8 +27,9 @@ def _get_onnx_detector():
     try:
         import onnxruntime as ort
 
+        hw = get_hardware_profile()
         sess_opts = ort.SessionOptions()
-        sess_opts.intra_op_num_threads = 2
+        sess_opts.intra_op_num_threads = hw.onnx_threads
         sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         _ONNX_DETECTOR = ort.InferenceSession(
             str(model_path),
@@ -611,10 +613,12 @@ def segment_rbcs(
         cp_model, cp_mode = _get_cellpose_model()
         if cp_model is not None:
             try:
+                hw = get_hardware_profile()
+                max_dim = float(hw.cellpose_max_dim)
                 rh, rw = roi_clahe.shape
                 scale = 1.0
-                if max(rh, rw) > 1024:
-                    scale = 1024.0 / max(rh, rw)
+                if max(rh, rw) > max_dim:
+                    scale = max_dim / max(rh, rw)
                     inp = cv2.resize(roi_clahe, (int(rw * scale), int(rh * scale)), interpolation=cv2.INTER_AREA)
                 else:
                     inp = roi_clahe

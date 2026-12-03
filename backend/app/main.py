@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import database as db
 from .config import BASE_DIR, CATEGORIES, DEFAULT_COLORS
+from .hardware import get_hardware_profile
 from .routes import exports, fields, replicates
 
 app = FastAPI(
@@ -41,20 +42,15 @@ app.include_router(exports.router)
 
 @app.get("/api/health")
 def health():
-    gpu_info = {"cuda_available": False, "device_name": "CPU"}
-    try:
-        import torch
-
-        if torch.cuda.is_available():
-            gpu_info = {
-                "cuda_available": True,
-                "device_name": torch.cuda.get_device_name(0),
-            }
-    except Exception:
-        pass
+    hw = get_hardware_profile()
     return {
         "status": "ok",
-        "gpu": gpu_info,
+        "gpu": {
+            "cuda_available": hw.cuda_available,
+            "device_name": hw.device_name,
+            "vram_gb": hw.vram_gb,
+        },
+        "hardware": hw.to_dict(),
         "categories": CATEGORIES,
         "default_colors": DEFAULT_COLORS,
     }

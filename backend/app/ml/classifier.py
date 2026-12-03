@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 from ..config import CROPS_DIR, MODELS_DIR
+from ..hardware import get_hardware_profile
 from .preprocess import preprocess_brightfield
 
 CNN_CLASSES = [
@@ -151,11 +152,13 @@ def predict_crops_cnn(
         )
         batch_imgs.append(resized)
 
+    hw = get_hardware_profile()
+    batch_sz = hw.cnn_batch_size
     tensor = torch.from_numpy(np.stack(batch_imgs)[:, None, :, :]).to(device)
     out: List[Dict[str, float]] = []
     with torch.no_grad():
-        for i in range(0, len(tensor), 64):
-            xb = tensor[i : i + 64]
+        for i in range(0, len(tensor), batch_sz):
+            xb = tensor[i : i + batch_sz]
             # 4x Test-Time Augmentation (orig, hflip, vflip, rot90) for higher precision
             with torch.amp.autocast("cuda", enabled=(device == "cuda")):
                 p0 = torch.sigmoid(model(xb))

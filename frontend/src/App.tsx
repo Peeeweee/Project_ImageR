@@ -80,6 +80,7 @@ export default function App() {
     loadStoredJson<ThemeMode>(STORAGE_KEYS.theme, "noir-pink")
   );
   const [gpuLabel, setGpuLabel] = useState("Backend starting...");
+  const [hwTooltip, setHwTooltip] = useState("Auto-adapts to your PC's GPU VRAM, RAM, and CPU cores");
   const [categories, setCategories] = useState<CategoryMeta[]>(DEFAULT_CATEGORIES);
   const [, setDefaultColors] = useState<Record<string, string>>(INITIAL_COLORS);
   const [colors, setColors] = useState<Record<string, string>>(() => ({
@@ -261,10 +262,26 @@ export default function App() {
       try {
         const [h, gpuCap] = await Promise.all([api.health(), detectBrowserGpuSupport()]);
         setBrowserGpuLabel(gpuCap.label);
-        setGpuLabel(h.gpu.cuda_available ? `CUDA: ${h.gpu.device_name}` : `Cloud CPU • ${gpuCap.label}`);
-        // On cloud/CPU servers (like Render), automatically enable the user's own Device GPU (WebGPU/WebGL)!
-        if (!h.gpu.cuda_available && (gpuCap.webgpu || gpuCap.webgl)) {
-          setUseBrowserGpu(true);
+        const hw = h.hardware;
+        if (hw) {
+          const ramTxt = `${hw.ram_total_gb}GB RAM`;
+          setGpuLabel(
+            h.gpu.cuda_available
+              ? `${h.gpu.device_name.replace("NVIDIA GeForce ", "")} • ${ramTxt}`
+              : `${hw.profile_label} • ${ramTxt}`
+          );
+          setHwTooltip(
+            `Profile: ${hw.profile_label} | RAM: ${hw.ram_available_gb}/${hw.ram_total_gb} GB | CPU: ${hw.cpu_cores} cores | ` +
+              (h.gpu.cuda_available ? `GPU: ${h.gpu.device_name} (${hw.vram_gb} GB VRAM) | ` : "") +
+              `Cellpose max: ${hw.cellpose_max_dim}px | CNN batch: ${hw.cnn_batch_size} | ONNX threads: ${hw.onnx_threads}`
+          );
+          setUseCellpose(hw.recommend_cellpose);
+          setUseBrowserGpu(hw.recommend_browser_gpu && (gpuCap.webgpu || gpuCap.webgl));
+        } else {
+          setGpuLabel(h.gpu.cuda_available ? `CUDA: ${h.gpu.device_name}` : `Cloud CPU • ${gpuCap.label}`);
+          if (!h.gpu.cuda_available && (gpuCap.webgpu || gpuCap.webgl)) {
+            setUseBrowserGpu(true);
+          }
         }
         setCategories(h.categories);
         setDefaultColors(INDIVIDUAL_COLORS);
@@ -916,7 +933,10 @@ export default function App() {
               <PanelRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="hidden xl:flex text-[11px] px-3 py-1.5 rounded-full pi-elevated pi-accent-text items-center gap-1.5 font-medium">
+          <span
+            className="hidden xl:flex text-[11px] px-3 py-1.5 rounded-full pi-elevated pi-accent-text items-center gap-1.5 font-medium"
+            title={hwTooltip}
+          >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <Cpu className="w-3 h-3 pi-accent-text" />
             {gpuLabel}

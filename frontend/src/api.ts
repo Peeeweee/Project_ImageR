@@ -40,7 +40,20 @@ export const api = {
   health: () =>
     req<{
       status: string;
-      gpu: { cuda_available: boolean; device_name: string };
+      gpu: { cuda_available: boolean; device_name: string; vram_gb?: number };
+      hardware?: {
+        profile_id: string;
+        profile_label: string;
+        vram_gb: number;
+        ram_total_gb: number;
+        ram_available_gb: number;
+        cpu_cores: number;
+        cellpose_max_dim: number;
+        cnn_batch_size: number;
+        onnx_threads: number;
+        recommend_cellpose: boolean;
+        recommend_browser_gpu: boolean;
+      };
       categories: CategoryMeta[];
       default_colors: Record<string, string>;
     }>("/health"),
