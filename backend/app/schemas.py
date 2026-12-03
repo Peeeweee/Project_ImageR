@@ -43,12 +43,20 @@ class BrowserDetection(BaseModel):
 class AnalyzeRequest(BaseModel):
     use_cellpose: bool = True
     diameter_px: Optional[float] = None  # None = auto-estimate
-    small_threshold: float = 0.85
-    large_threshold: float = 1.15
+    small_threshold: float = 0.82
+    large_threshold: float = 1.18
     min_cell_area_px: float = 35.0
     max_cell_area_px: float = 4500.0
     browser_detections: Optional[List[BrowserDetection]] = None
     browser_provider: Optional[str] = None
+    sensitivity: str = Field("balanced", pattern="^(strict|balanced|sensitive)$")
+
+
+class ReclassifyRequest(BaseModel):
+    small_threshold: float = Field(0.82, ge=0.55, le=0.95)
+    large_threshold: float = Field(1.18, ge=1.05, le=1.60)
+    sensitivity: str = Field("balanced", pattern="^(strict|balanced|sensitive)$")
+    preserve_verified: bool = True
 
 
 class CellLabelUpdate(BaseModel):

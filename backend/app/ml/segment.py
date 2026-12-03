@@ -39,24 +39,94 @@ def _get_onnx_detector():
         return None
 
 
+def _refine_contour_from_point(
+    gray_flat: np.ndarray,
+    cx_full: float,
+    cy_full: float,
+    r: float,
+) -> Optional[Tuple[List[List[float]], np.ndarray, float, List[float], Tuple[int, int]]]:
+    """
+    Trace the actual brightfield dark outer rim along 24 radial rays around (cx, cy, r)
+    so WebGPU/ONNX point detections get real cell contours (teardrop, pencil, spikey, broken)
+    instead of synthetic perfect circles.
+    """
+    h, w = gray_flat.shape[:2]
+    n_rays = 24
+    angles = np.linspace(0, 2 * math.pi, n_rays, endpoint=False)
+    r_min = max(3.5, r * 0.52)
+    r_max = min(42.0, r * 1.48)
+    n_steps = max(8, int(round(r_max - r_min)) + 4)
+    radii_grid = np.linspace(r_min, r_max, n_steps)
+
+    # Check center brightness to verify valid brightfield patch
+    ix0, iy0 = int(round(cx_full)), int(round(cy_full))
+    if ix0 < 2 or iy0 < 2 or ix0 >= w - 2 or iy0 >= h - 2:
+        return None
+    inner_patch = gray_flat[max(0, iy0 - 2) : min(h, iy0 + 3), max(0, ix0 - 2) : min(w, ix0 + 3)]
+    center_bright = float(np.percentile(inner_patch, 75))
+
+    raw_radii = np.full(n_rays, r, dtype=np.float32)
+    rim_drops = []
+    for i, ang in enumerate(angles):
+        ca, sa = math.cos(ang), math.sin(ang)
+        xs = np.clip(np.round(cx_full + radii_grid * ca).astype(np.int32), 0, w - 1)
+        ys = np.clip(np.round(cy_full + radii_grid * sa).astype(np.int32), 0, h - 1)
+        vals = gray_flat[ys, xs].astype(np.float32)
+        min_idx = int(np.argmin(vals))
+        drop = center_bright - float(vals[min_idx])
+        if drop >= 5.0:
+            raw_radii[i] = float(radii_grid[min_idx])
+            rim_drops.append(drop)
+
+    if len(rim_drops) < 10:
+        return None
+
+    # Circular 3-tap median + light smoothing to reject single-ray neighbor hits while keeping shape
+    padded = np.concatenate([raw_radii[-1:], raw_radii, raw_radii[:1]])
+    med_r = np.median(np.stack([padded[:-2], padded[1:-1], padded[2:]], axis=0), axis=0)
+    smooth_r = 0.25 * np.roll(med_r, -1) + 0.50 * med_r + 0.25 * np.roll(med_r, 1)
+
+    poly = [[float(cx_full + smooth_r[i] * math.cos(angles[i])), float(cy_full + smooth_r[i] * math.sin(angles[i]))] for i in range(n_rays)]
+    xs_p = [p[0] for p in poly]
+    ys_p = [p[1] for p in poly]
+    x1, y1, x2, y2 = min(xs_p), min(ys_p), max(xs_p), max(ys_p)
+    ox, oy = int(math.floor(x1)), int(math.floor(y1))
+    local_cnt = np.array([[[int(round(p[0] - ox)), int(round(p[1] - oy))]] for p in poly], dtype=np.int32)
+    area = float(cv2.contourArea(local_cnt))
+    if area < 16.0:
+        return None
+    bbox = [float(x1), float(y1), float(x2), float(y2)]
+    return poly, local_cnt, area, bbox, (ox, oy)
+
+
 def build_cells_from_points(
     points: List[Tuple[float, float, float]],
     grid_roi: Dict[str, Any],
     full_w: int,
     full_h: int,
+    gray_flat: Optional[np.ndarray] = None,
 ) -> List[Dict[str, Any]]:
-    """Build full cell dicts (with circular contours/polygons) from (cx, cy, r) detections."""
+    """Build full cell dicts (with rim-refined real contours when gray_flat is provided) from (cx, cy, r) detections."""
     cells: List[Dict[str, Any]] = []
     angles = np.linspace(0, 2 * math.pi, 16, endpoint=False)
     for cx_full, cy_full, r in points:
         r = max(4.5, min(40.0, float(r)))
-        ri = max(5, int(round(r)))
-        local_cnt = np.array(
-            [[[int(round(ri + ri * math.cos(a))), int(round(ri + ri * math.sin(a)))]] for a in angles],
-            dtype=np.int32,
-        )
-        poly = [[float(cx_full + r * math.cos(a)), float(cy_full + r * math.sin(a))] for a in angles]
-        bbox = [float(cx_full - r), float(cy_full - r), float(cx_full + r), float(cy_full + r)]
+        refined = _refine_contour_from_point(gray_flat, cx_full, cy_full, r) if gray_flat is not None else None
+        if refined is not None:
+            poly, local_cnt, area, bbox, local_offset = refined
+            equiv_d = float(2.0 * math.sqrt(area / math.pi))
+        else:
+            ri = max(5, int(round(r)))
+            local_cnt = np.array(
+                [[[int(round(ri + ri * math.cos(a))), int(round(ri + ri * math.sin(a)))]] for a in angles],
+                dtype=np.int32,
+            )
+            poly = [[float(cx_full + r * math.cos(a)), float(cy_full + r * math.sin(a))] for a in angles]
+            bbox = [float(cx_full - r), float(cy_full - r), float(cx_full + r), float(cy_full + r)]
+            area = float(math.pi * r * r)
+            equiv_d = float(2.0 * r)
+            local_offset = (int(round(cx_full - ri)), int(round(cy_full - ri)))
+
         in_roi = point_in_grid_roi(cx_full, cy_full, (bbox[0], bbox[1], bbox[2], bbox[3]), grid_roi, full_w, full_h)
         cells.append(
             {
@@ -64,10 +134,10 @@ def build_cells_from_points(
                 "cy": float(cy_full),
                 "bbox": bbox,
                 "polygon": poly,
-                "area_px": float(math.pi * r * r),
-                "equiv_diameter_px": float(2.0 * r),
+                "area_px": area,
+                "equiv_diameter_px": equiv_d,
                 "local_contour": local_cnt,
-                "local_offset": (int(round(cx_full - ri)), int(round(cy_full - ri))),
+                "local_offset": local_offset,
                 "in_roi": in_roi,
             }
         )
@@ -76,6 +146,7 @@ def build_cells_from_points(
 
 def _segment_onnx_rbc(
     img_bgr: np.ndarray,
+    gray_flat: np.ndarray,
     grid_roi: Dict[str, Any],
     fov: Optional[Dict[str, float]],
     x1: int,
@@ -130,7 +201,7 @@ def _segment_onnx_rbc(
             continue
         kept.append((cx_full, cy_full, r_full))
 
-    return build_cells_from_points(kept, grid_roi, full_w, full_h)
+    return build_cells_from_points(kept, grid_roi, full_w, full_h, gray_flat=gray_flat)
 
 
 def _get_cellpose_model():
@@ -569,7 +640,7 @@ def segment_rbcs(
                 _cleanup_gpu()
 
     if masks is None or int(masks.max()) == 0:
-        onnx_cells = _segment_onnx_rbc(img_bgr, grid_roi, fov, x1, y1, x2, y2)
+        onnx_cells = _segment_onnx_rbc(img_bgr, gray_flat, grid_roi, fov, x1, y1, x2, y2)
         if onnx_cells is not None and len(onnx_cells) > 0:
             return onnx_cells, "tiny_rbc_unet_onnx"
         masks = _segment_brightfield_rbc(roi_clahe, min_area=min_area, max_area=max_area)

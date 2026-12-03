@@ -128,13 +128,33 @@ def _compute_spikey_score(cnt: np.ndarray, area: float, perimeter: float, solidi
     return float(np.clip(score, 0.0, 1.0))
 
 
+def _smooth_contour(cnt: np.ndarray) -> np.ndarray:
+    """
+    Lightly smooth discrete pixel contours using circular 3-point averaging so small 16-24 px
+    RBC masks do not suffer from pixel-staircase perimeter inflation when computing circularity.
+    """
+    pts = cnt.reshape(-1, 2).astype(np.float32)
+    if len(pts) < 8:
+        return cnt
+    smoothed = 0.25 * np.roll(pts, -1, axis=0) + 0.50 * pts + 0.25 * np.roll(pts, 1, axis=0)
+    return smoothed.reshape(-1, 1, 2)
+
+
+SENSITIVITY_OFFSETS: Dict[str, float] = {
+    "strict": 0.08,
+    "balanced": 0.0,
+    "sensitive": -0.07,
+}
+
+
 def classify_cells_morphometry(
     cells: List[Dict[str, Any]],
     gray_flat: np.ndarray,
     clahe_img: Optional[np.ndarray] = None,
-    small_threshold: float = 0.85,
-    large_threshold: float = 1.15,
+    small_threshold: float = 0.82,
+    large_threshold: float = 1.18,
     cnn_probs: Optional[List[Dict[str, float]]] = None,
+    sensitivity: str = "balanced",
 ) -> Tuple[List[Dict[str, Any]], Optional[float]]:
     """
     Compute exact Size Variation + multi-label Cell Shape & Membrane Condition
@@ -150,14 +170,17 @@ def classify_cells_morphometry(
     # Use raw flat-field gray (NOT CLAHE) so artificial CLAHE noise doesn't trigger false Target/Spikey hits!
     intensity_src = gray_flat
     h, w = intensity_src.shape
+    sens_delta = SENSITIVITY_OFFSETS.get((sensitivity or "balanced").lower(), 0.0)
     results: List[Dict[str, Any]] = []
 
     for idx, cell in enumerate(cells):
         cnt = cell["local_contour"]
+        smooth_cnt = _smooth_contour(cnt)
         area = float(cell["area_px"])
         equiv_d = float(cell["equiv_diameter_px"])
-        perim = max(1.0, float(cv2.arcLength(cnt, True)))
-        circularity = float(np.clip((4.0 * math.pi * area) / (perim * perim), 0.0, 1.2))
+        perim_raw = max(1.0, float(cv2.arcLength(cnt, True)))
+        perim_smooth = max(1.0, float(cv2.arcLength(smooth_cnt, True)))
+        circularity = float(np.clip((4.0 * math.pi * area) / (perim_smooth * perim_smooth), 0.0, 1.15))
 
         hull = cv2.convexHull(cnt)
         hull_area = max(1.0, float(cv2.contourArea(hull)))
@@ -184,20 +207,20 @@ def classify_cells_morphometry(
 
         # Morphometric scores (0..1) — pure brightfield physics & geometry (stain-invariant!)
         target_score = _compute_target_score(patch, aspect_ratio)
-        taper_score = _compute_taper_score(cnt)
-        # Pencil shape (elliptocyte / cigar cell): elongated & symmetric (e.g. aspect_ratio >= 1.68, like Marker #295!)
+        taper_score = _compute_taper_score(smooth_cnt)
+        # Pencil shape (elliptocyte / cigar cell): elongated & symmetric (aspect_ratio >= 1.68)
         pencil_score = (
-            float(np.clip((aspect_ratio - 1.52) / 0.55, 0.0, 1.0))
-            if (aspect_ratio >= 1.65 and taper_score < 0.34)
+            float(np.clip((aspect_ratio - 1.54) / 0.52, 0.0, 1.0))
+            if (aspect_ratio >= 1.66 and taper_score < 0.36)
             else 0.0
         )
-        # Teardrop cell (dacryocyte): distinct pear asymmetry (wide one end, pointed opposite end)
+        # Teardrop cell (dacryocyte): genuine pear asymmetry (tighter aspect >= 1.26 & taper >= 0.40 reduces false hits)
         teardrop_score = (
-            float(np.clip(taper_score * 1.45, 0.0, 1.0))
-            if (1.18 <= aspect_ratio <= 2.30 and taper_score >= 0.32)
+            float(np.clip((taper_score - 0.12) * 1.55, 0.0, 1.0))
+            if (1.26 <= aspect_ratio <= 2.35 and taper_score >= 0.40)
             else 0.0
         )
-        spikey_score = _compute_spikey_score(cnt, area, perim, solidity)
+        spikey_score = _compute_spikey_score(cnt, area, perim_raw, solidity)
         # Measure outer-rim intensity serration (catches real crenated/spikey cells without over-triggering on smooth discs)
         if patch.shape[0] >= 13 and patch.shape[1] >= 13:
             ph, pw = patch.shape
@@ -213,18 +236,18 @@ def classify_cells_morphometry(
             if len(rim_vals) >= 16:
                 diffs = np.abs(np.diff(rim_vals + [rim_vals[0]]))
                 rim_jag = float(np.mean(diffs))
-                if rim_jag > 21.0:
-                    spikey_score = max(spikey_score, float(np.clip((rim_jag - 19.0) / 14.0, 0.0, 1.0)))
+                if rim_jag > 22.0:
+                    spikey_score = max(spikey_score, float(np.clip((rim_jag - 20.0) / 14.0, 0.0, 1.0)))
 
         broken_score = 0.0
-        if size_ratio < 0.72 and (circularity < 0.78 or solidity < 0.90):
-            broken_score = float(np.clip(0.55 + (0.72 - size_ratio) + (0.90 - solidity), 0.0, 1.0))
-        elif solidity < 0.78:
-            broken_score = float(np.clip((0.84 - solidity) * 3.0, 0.0, 1.0))
+        if size_ratio < 0.70 and (circularity < 0.76 or solidity < 0.88):
+            broken_score = float(np.clip(0.55 + (0.70 - size_ratio) + (0.88 - solidity), 0.0, 1.0))
+        elif solidity < 0.76:
+            broken_score = float(np.clip((0.82 - solidity) * 3.0, 0.0, 1.0))
 
         damaged_score = 0.0
-        if circularity < 0.72 and aspect_ratio < 1.65:
-            damaged_score = float(np.clip((0.75 - circularity) * 2.5 + max(0.0, 0.90 - solidity) * 1.8, 0.0, 1.0))
+        if circularity < 0.70 and aspect_ratio < 1.62:
+            damaged_score = float(np.clip((0.73 - circularity) * 2.5 + max(0.0, 0.88 - solidity) * 1.8, 0.0, 1.0))
 
         scores: Dict[str, float] = {
             "target_cell": round(target_score, 3),
@@ -238,12 +261,14 @@ def classify_cells_morphometry(
         if cnn_probs is not None and idx < len(cnn_probs):
             cp = cnn_probs[idx]
             for k in list(scores.keys()):
-                # Keep Pencil Shape purely geometric (aspect_ratio) so rare-class CNN never dilutes it
-                if k == "pencil_shape":
+                if k not in cp:
                     continue
-                if k in cp:
-                    # 50/50 ensemble of brightfield physics + 801-cell Gold Brightfield CNN
-                    scores[k] = round(0.50 * scores[k] + 0.50 * float(cp[k]), 3)
+                if k == "pencil_shape":
+                    # Blend geometry + CNN evenly for Pencil Shape
+                    scores[k] = round(0.55 * scores[k] + 0.45 * float(cp[k]), 3)
+                else:
+                    # 65% calibrated RTX-trained Brightfield CNN + 35% brightfield physics
+                    scores[k] = round(0.35 * scores[k] + 0.65 * float(cp[k]), 3)
 
         labels: List[str] = []
 
@@ -255,20 +280,20 @@ def classify_cells_morphometry(
         else:
             labels.append("size_normal")
 
-        # 2. Cell Shape
-        if scores["target_cell"] >= 0.54:
+        # 2. Cell Shape (adjusted by sensitivity preset)
+        if scores["target_cell"] >= (0.56 + sens_delta):
             labels.append("target_cell")
-        if scores["teardrop_cell"] >= 0.48:
+        if scores["teardrop_cell"] >= (0.50 + sens_delta):
             labels.append("teardrop_cell")
-        if scores["pencil_shape"] >= 0.50:
+        if scores["pencil_shape"] >= (0.50 + sens_delta):
             labels.append("pencil_shape")
 
-        # 3. Membrane Condition
-        if scores["broken"] >= 0.52:
+        # 3. Membrane Condition (adjusted by sensitivity preset)
+        if scores["broken"] >= (0.54 + sens_delta):
             labels.append("broken")
-        if scores["spikey"] >= 0.48:
+        if scores["spikey"] >= (0.50 + sens_delta):
             labels.append("spikey")
-        if scores["damaged"] >= 0.52:
+        if scores["damaged"] >= (0.54 + sens_delta):
             labels.append("damaged")
 
         # 4. Baseline Normal
@@ -296,7 +321,7 @@ def classify_cells_morphometry(
                 "labels": labels,
                 "scores": scores,
                 "metrics": metrics,
-                "is_verified": False,
+                "is_verified": bool(cell.get("is_verified", False)),
                 "in_roi": cell["in_roi"],
             }
         )

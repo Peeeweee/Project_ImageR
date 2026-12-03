@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 from ..config import CROPS_DIR, MODELS_DIR
+from .preprocess import preprocess_brightfield
 
 CNN_CLASSES = [
     "target_cell",
@@ -18,6 +19,7 @@ CNN_CLASSES = [
 WEIGHTS_PATH = MODELS_DIR / "rbc_multilabel_mobilenetv3.pt"
 LOCAL_META_PATH = MODELS_DIR / "rbc_local_meta.json"
 _CNN_MODEL = None
+_CNN_META: Dict[str, Any] = {}
 
 
 def save_verified_crop(
@@ -27,18 +29,19 @@ def save_verified_crop(
     field_id: int,
     cell_id: int,
 ) -> Path:
-    """Save a 64x64 grayscale-normalized cell crop + multi-label JSON for 1-click GPU fine-tuning."""
-    h, w = img_bgr.shape[:2]
+    """Save a 64x64 flat-field + CLAHE cell crop + multi-label JSON matching inference preprocessing 1:1."""
+    gray_flat, _ = preprocess_brightfield(img_bgr)
+    h, w = gray_flat.shape[:2]
     x1, y1, x2, y2 = [int(v) for v in bbox]
-    pad = max(4, int(max(x2 - x1, y2 - y1) * 0.25))
+    pad = max(5, int(max(x2 - x1, y2 - y1) * 0.30))
     cx1, cy1 = max(0, x1 - pad), max(0, y1 - pad)
     cx2, cy2 = min(w, x2 + pad), min(h, y2 + pad)
 
-    crop = img_bgr[cy1:cy2, cx1:cx2]
+    crop = gray_flat[cy1:cy2, cx1:cx2]
     if crop.size == 0:
-        crop = np.zeros((64, 64, 3), dtype=np.uint8)
-    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-    resized = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
+        crop = np.zeros((64, 64), dtype=np.uint8)
+    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(4, 4))
+    resized = clahe.apply(cv2.resize(crop, (64, 64), interpolation=cv2.INTER_AREA))
 
     stem = f"f{field_id}_c{cell_id}"
     img_path = CROPS_DIR / f"{stem}.png"
@@ -48,9 +51,44 @@ def save_verified_crop(
     return img_path
 
 
+def get_training_stats() -> Dict[str, Any]:
+    """Return verified training crop counts per class and whether the local CNN is active."""
+    meta_files = sorted(CROPS_DIR.glob("*.json"))
+    class_counts = {c: 0 for c in CNN_CLASSES}
+    normal_count = 0
+    for mf in meta_files:
+        try:
+            meta = json.loads(mf.read_text(encoding="utf-8"))
+            lbls = set(meta.get("labels", []))
+            if "normal" in lbls:
+                normal_count += 1
+            for c in CNN_CLASSES:
+                if c in lbls:
+                    class_counts[c] += 1
+        except Exception:
+            continue
+
+    cnn_active = False
+    model_meta = None
+    if WEIGHTS_PATH.exists() and LOCAL_META_PATH.exists():
+        try:
+            model_meta = json.loads(LOCAL_META_PATH.read_text(encoding="utf-8"))
+            cnn_active = model_meta.get("domain") == "local_brightfield"
+        except Exception:
+            cnn_active = False
+
+    return {
+        "total_verified": len(meta_files),
+        "normal_count": normal_count,
+        "class_counts": class_counts,
+        "cnn_active": cnn_active,
+        "model_meta": model_meta,
+    }
+
+
 def _load_cnn():
     """Only load the local CNN if it was fine-tuned on the user's own unstained brightfield crops."""
-    global _CNN_MODEL
+    global _CNN_MODEL, _CNN_META
     if _CNN_MODEL is not None:
         return _CNN_MODEL
     if not WEIGHTS_PATH.exists() or not LOCAL_META_PATH.exists():
@@ -67,17 +105,26 @@ def _load_cnn():
         state = torch.load(str(WEIGHTS_PATH), map_location=device, weights_only=True)
         model.load_state_dict(state)
         model.to(device).eval()
+        _CNN_META = meta
         _CNN_MODEL = (model, device)
         return _CNN_MODEL
     except Exception:
         return None
 
 
+def _calibrate_prob(prob: float, thr: float) -> float:
+    """Piecewise-linearly map raw probability so the class's optimal val_threshold aligns to 0.50."""
+    thr = max(0.15, min(0.85, float(thr)))
+    if prob >= thr:
+        return 0.50 + 0.50 * ((prob - thr) / max(1e-4, 1.0 - thr))
+    return 0.50 * (prob / max(1e-4, thr))
+
+
 def predict_crops_cnn(
     gray_flat: np.ndarray,
     cells: List[Dict[str, Any]],
 ) -> Optional[List[Dict[str, float]]]:
-    """Run ultra-fast batched FP16 MobileNetV3 inference with 4x rotation/flip TTA."""
+    """Run ultra-fast batched FP16 MobileNetV3 inference with 4x rotation/flip TTA + threshold calibration."""
     loaded = _load_cnn()
     if loaded is None or not cells:
         return None
@@ -85,18 +132,23 @@ def predict_crops_cnn(
     import torch
 
     model, device = loaded
+    img_size = int(_CNN_META.get("img_size", 64))
+    val_thrs = _CNN_META.get("val_thresholds") or {}
     h, w = gray_flat.shape
     clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(4, 4))
     batch_imgs = []
     for c in cells:
         x1, y1, x2, y2 = [int(v) for v in c["bbox"]]
-        pad = max(5, int(max(x2 - x1, y2 - y1) * 0.30))
+        pad = max(6, int(max(x2 - x1, y2 - y1) * 0.30))
         cx1, cy1 = max(0, x1 - pad), max(0, y1 - pad)
         cx2, cy2 = min(w, x2 + pad), min(h, y2 + pad)
         crop = gray_flat[cy1:cy2, cx1:cx2]
         if crop.size == 0:
-            crop = np.zeros((64, 64), dtype=np.uint8)
-        resized = clahe.apply(cv2.resize(crop, (64, 64), interpolation=cv2.INTER_AREA)).astype(np.float32) / 255.0
+            crop = np.zeros((img_size, img_size), dtype=np.uint8)
+        resized = (
+            clahe.apply(cv2.resize(crop, (img_size, img_size), interpolation=cv2.INTER_AREA)).astype(np.float32)
+            / 255.0
+        )
         batch_imgs.append(resized)
 
     tensor = torch.from_numpy(np.stack(batch_imgs)[:, None, :, :]).to(device)
@@ -112,14 +164,20 @@ def predict_crops_cnn(
                 p3 = torch.sigmoid(model(torch.rot90(xb, k=1, dims=[2, 3])))
                 probs = ((p0 + p1 + p2 + p3) * 0.25).float().cpu().numpy()
             for row in probs:
-                out.append({cls_name: float(row[j]) for j, cls_name in enumerate(CNN_CLASSES)})
+                calibrated = {}
+                for j, cls_name in enumerate(CNN_CLASSES):
+                    raw_p = float(row[j])
+                    thr = val_thrs.get(cls_name)
+                    calibrated[cls_name] = _calibrate_prob(raw_p, thr) if thr is not None else raw_p
+                out.append(calibrated)
     return out
 
 
 def reset_local_model() -> Dict[str, Any]:
     """Clear local fine-tuned CNN weights and fall back to clean brightfield physics."""
-    global _CNN_MODEL
+    global _CNN_MODEL, _CNN_META
     _CNN_MODEL = None
+    _CNN_META = {}
     LOCAL_META_PATH.unlink(missing_ok=True)
     WEIGHTS_PATH.unlink(missing_ok=True)
     return {"status": "reset", "message": "Local AI model reset to clean brightfield physics."}
@@ -180,11 +238,14 @@ def finetune_on_verified_crops(epochs: int = 12, lr: float = 1e-3) -> Dict[str, 
         for i in range(0, len(x_t), 32):
             idx = perm[i : i + 32]
             xb = x_t[idx]
-            # Lightweight random flip augmentation
+            # Full D4 dihedral augmentation (flips + 90-degree rotations) matching 4x inference TTA
             if torch.rand(1).item() > 0.5:
                 xb = torch.flip(xb, dims=[3])
             if torch.rand(1).item() > 0.5:
                 xb = torch.flip(xb, dims=[2])
+            k_rot = int(torch.randint(0, 4, (1,)).item())
+            if k_rot > 0:
+                xb = torch.rot90(xb, k=k_rot, dims=[2, 3])
             opt.zero_grad()
             loss = loss_fn(model(xb), y_t[idx])
             loss.backward()

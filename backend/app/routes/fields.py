@@ -10,11 +10,11 @@ from pydantic import BaseModel
 
 from .. import database as db
 from ..config import CATEGORY_IDS, UPLOADS_DIR
-from ..ml.classifier import finetune_on_verified_crops, reset_local_model, save_verified_crop
+from ..ml.classifier import finetune_on_verified_crops, get_training_stats, reset_local_model, save_verified_crop
 from ..ml.dedup import compare_fingerprints, extract_fingerprint
-from ..ml.pipeline import analyze_field
+from ..ml.pipeline import analyze_field, reclassify_field
 from ..ml.preprocess import default_grid_roi, detect_circular_fov, point_in_grid_roi
-from ..schemas import AnalyzeRequest, CellLabelUpdate, FieldGridUpdate, FieldRename
+from ..schemas import AnalyzeRequest, CellLabelUpdate, FieldGridUpdate, FieldRename, ReclassifyRequest
 
 router = APIRouter(prefix="/api", tags=["fields"])
 
@@ -227,12 +227,30 @@ def run_analysis(field_id: int, payload: AnalyzeRequest):
             max_cell_area_px=payload.max_cell_area_px,
             browser_detections=[d.model_dump() for d in payload.browser_detections] if payload.browser_detections is not None else None,
             browser_provider=payload.browser_provider,
+            sensitivity=payload.sensitivity,
         )
         return result
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Analysis failed: {e}")
+
+
+@router.post("/fields/{field_id}/reclassify")
+def run_reclassify(field_id: int, payload: ReclassifyRequest):
+    """Instantly re-run morphometry/CNN thresholds on existing detections without re-segmenting."""
+    try:
+        return reclassify_field(
+            field_id=field_id,
+            small_threshold=payload.small_threshold,
+            large_threshold=payload.large_threshold,
+            sensitivity=payload.sensitivity,
+            preserve_verified=payload.preserve_verified,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Reclassify failed: {e}")
 
 
 @router.post("/replicates/{replicate_id}/analyze-all")
@@ -405,6 +423,12 @@ def restore_field_cells(field_id: int, payload: BulkCellRestore):
         grid_roi=f.get("grid_roi"),
     )
     return {"restored_count": len(payload.cells), "field": updated, "cells": db.list_cells(field_id)}
+
+
+@router.get("/ml/stats")
+def ml_training_stats():
+    """Return verified training crop counts per class and local CNN status."""
+    return get_training_stats()
 
 
 @router.post("/ml/finetune")
