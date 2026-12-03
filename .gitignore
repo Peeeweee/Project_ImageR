@@ -19,5 +19,8 @@ cloudflared.exe
 monitor_download.ps1
 download_cellpose.ps1
 ProjectImager.exe
+ProjectImager-Offline-Windows.zip
+dist_standalone/
 desktop/build/
+desktop/build_standalone/
 desktop/*.spec

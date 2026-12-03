@@ -14202,8 +14202,8 @@
         "r": 0.5
       },
       "median_diameter_px": null,
-      "analysis_time_ms": 0,
-      "model_used": "render_sync",
+      "analysis_time_ms": null,
+      "model_used": null,
       "cells": []
     },
     {
@@ -14228,8 +14228,8 @@
         "r": 0.5
       },
       "median_diameter_px": null,
-      "analysis_time_ms": 0,
-      "model_used": "render_sync",
+      "analysis_time_ms": null,
+      "model_used": null,
       "cells": []
     },
     {
@@ -14254,8 +14254,8 @@
         "r": 0.5
       },
       "median_diameter_px": null,
-      "analysis_time_ms": 0,
-      "model_used": "render_sync",
+      "analysis_time_ms": null,
+      "model_used": null,
       "cells": []
     },
     {
@@ -14280,8 +14280,8 @@
         "r": 0.5
       },
       "median_diameter_px": null,
-      "analysis_time_ms": 0,
-      "model_used": "render_sync",
+      "analysis_time_ms": null,
+      "model_used": null,
       "cells": []
     },
     {
@@ -14306,8 +14306,8 @@
         "r": 0.5
       },
       "median_diameter_px": null,
-      "analysis_time_ms": 0,
-      "model_used": "render_sync",
+      "analysis_time_ms": null,
+      "model_used": null,
       "cells": []
     },
     {
@@ -14332,8 +14332,8 @@
         "r": 0.5
       },
       "median_diameter_px": null,
-      "analysis_time_ms": 0,
-      "model_used": "render_sync",
+      "analysis_time_ms": null,
+      "model_used": null,
       "cells": []
     }
   ]

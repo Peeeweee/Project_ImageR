@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database as db
-from .config import BASE_DIR, CATEGORIES, DEFAULT_COLORS
+from .config import BASE_DIR, CATEGORIES, DEFAULT_COLORS, FRONTEND_DIST_DIR
 from .hardware import get_hardware_profile
 from .routes import exports, fields, replicates
 
@@ -122,8 +122,8 @@ def apply_update():
         return {"ok": False, "updated": False, "message": str(e)}
 
 
-# Serve production React build when deployed (e.g., Hugging Face Spaces Docker)
-_FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
+# Serve production React build when deployed or bundled in offline standalone .exe
+_FRONTEND_DIST = FRONTEND_DIST_DIR
 if _FRONTEND_DIST.exists():
     _assets = _FRONTEND_DIST / "assets"
     if _assets.exists():

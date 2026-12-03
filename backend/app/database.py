@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .config import BASE_DIR, CATEGORY_IDS, DB_PATH, UPLOADS_DIR
+from .config import BASE_DIR, CATEGORY_IDS, DB_PATH, SAVED_DATASETS_DIR, UPLOADS_DIR
 
 
 def _now() -> str:
@@ -128,7 +128,7 @@ def seed_bundled_datasets() -> None:
     Deployment-safe auto-seeder: automatically restore any saved dataset bundles in
     saved_datasets/*/seed.json (like PauNami Replicates) if not already present in the DB.
     """
-    saved_root = BASE_DIR / "saved_datasets"
+    saved_root = SAVED_DATASETS_DIR
     if not saved_root.exists():
         return
 

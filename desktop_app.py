@@ -29,11 +29,14 @@ def _find_open_port(preferred: int = 8765) -> int:
     return 8765
 
 
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _wait_for_server(url: str, timeout_s: float = 25.0) -> bool:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         try:
-            with urllib.request.urlopen(url, timeout=1.5) as resp:
+            with _LOCAL_OPENER.open(url, timeout=1.5) as resp:
                 if resp.status == 200:
                     return True
         except Exception:
