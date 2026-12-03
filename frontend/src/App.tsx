@@ -150,10 +150,13 @@ export default function App() {
     type: "replicate" | "field" | "filtered_cells";
     id: number;
     name: string;
+    confirmTarget: string;
     detail: string;
     cellIds?: number[];
     clearAll?: boolean;
   } | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
   const [undoStack, setUndoStack] = useState<Record<number, CellItem[][]>>({});
   const [toast, setToast] = useState<string | null>(null);
 
@@ -480,10 +483,14 @@ export default function App() {
   const requestDeleteReplicate = (id: number) => {
     const rep = replicates.find((r) => r.id === id);
     const fCount = rep?.field_count ?? 0;
+    const repName = rep?.name || `Replicate #${id}`;
+    setDeleteConfirmText("");
+    setDeleteConfirmChecked(false);
     setPendingDelete({
       type: "replicate",
       id,
-      name: rep?.name || `Replicate #${id}`,
+      name: repName,
+      confirmTarget: repName,
       detail: `This will permanently delete this replicate and all ${fCount} field image(s) and labeled RBCs inside it. Tip: Click "Save .zip" first if you want a backup.`,
     });
   };
@@ -491,11 +498,15 @@ export default function App() {
   const requestDeleteField = (id: number) => {
     const fld = fields.find((f) => f.id === id);
     const rbcCount = fld?.total_rbcs ?? 0;
+    const fldName = fld?.name || `Field #${id}`;
+    setDeleteConfirmText("");
+    setDeleteConfirmChecked(false);
     setPendingDelete({
       type: "field",
       id,
-      name: fld?.name || `Field #${id}`,
-      detail: `This will permanently delete "${fld?.name || "this field"}" along with its grid alignment and ${rbcCount} labeled RBC(s). This action cannot be undone.`,
+      name: fldName,
+      confirmTarget: fldName,
+      detail: `This will permanently delete "${fldName}" along with its grid alignment and ${rbcCount} labeled RBC(s). This action cannot be undone.`,
     });
   };
 
@@ -505,10 +516,13 @@ export default function App() {
     const filterNames = !isAllVisible
       ? activeFilters.map((id) => categories.find((c) => c.id === id)?.label || id).join(", ")
       : "All Cells";
+    setDeleteConfirmText("");
+    setDeleteConfirmChecked(false);
     setPendingDelete({
       type: "filtered_cells",
       id: activeField.id,
       name: `${activeField.name} — ${filterNames} (${matchingInRoiCells.length} cells)`,
+      confirmTarget: "CLEAR",
       detail: `Are you sure you want to permanently delete ${matchingInRoiCells.length} labeled cell(s) matching "${filterNames}" in ${activeField.name}? Only THIS field will be modified (other fields in this replicate will NOT be touched).`,
       cellIds: matchingInRoiCells.map((c) => c.id),
       clearAll: isAllVisible,
@@ -1380,48 +1394,94 @@ export default function App() {
         </div>
       )}
 
-      {pendingDelete && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
-          onClick={() => setPendingDelete(null)}
-        >
+      {pendingDelete && (() => {
+        const needsTypedName = pendingDelete.type === "replicate" || pendingDelete.type === "field";
+        const typedMatches =
+          deleteConfirmText.trim().toLowerCase() === pendingDelete.confirmTarget.trim().toLowerCase();
+        const canConfirmDelete = deleteConfirmChecked && (!needsTypedName || typedMatches);
+        return (
           <div
-            className="w-full max-w-md hero-surface hero-modal rounded-3xl overflow-hidden border border-red-500/30"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4"
           >
-            <div className="px-5 py-4 bg-red-500/10 border-b border-white/[0.06] flex items-center gap-3">
-              <div className="p-2 rounded-2xl bg-red-500/20 text-red-400">
-                <AlertTriangle className="w-4 h-4" />
+            <div
+              className="w-full max-w-md hero-surface hero-modal rounded-3xl overflow-hidden border border-red-500/40 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-4 bg-red-500/12 border-b pi-border flex items-center gap-3">
+                <div className="p-2 rounded-2xl bg-red-500/20 text-red-400 shrink-0">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-red-400">
+                    Confirm Permanent Deletion
+                  </h3>
+                  <p className="text-[11px] pi-text-muted font-medium truncate">
+                    {pendingDelete.type === "replicate"
+                      ? `Replicate: ${pendingDelete.name}`
+                      : pendingDelete.type === "field"
+                      ? `Field: ${pendingDelete.name}`
+                      : pendingDelete.name}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-red-100">
-                  Delete {pendingDelete.type === "replicate" ? "Replicate" : pendingDelete.type === "field" ? "Field" : "Filtered Cells"}?
-                </h3>
-                <p className="text-[11px] text-red-300/80 font-medium truncate">
-                  {pendingDelete.name}
+
+              <div className="p-5 space-y-4">
+                <p className="text-xs pi-text-sub leading-relaxed">
+                  {pendingDelete.detail}
                 </p>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-2xl pi-elevated cursor-pointer text-xs pi-text-sub hover:bg-[var(--surface-hover)] transition">
+                  <input
+                    type="checkbox"
+                    checked={deleteConfirmChecked}
+                    onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+                    className="mt-0.5 accent-red-500 w-3.5 h-3.5 shrink-0 cursor-pointer"
+                  />
+                  <span>
+                    I double-checked and understand this will <strong className="text-red-400">permanently delete</strong> this data.
+                  </span>
+                </label>
+
+                {needsTypedName && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] pi-text-muted">
+                      Type <kbd className="pi-kbd pi-text font-semibold">{pendingDelete.confirmTarget}</kbd> below to unlock deletion:
+                    </label>
+                    <input
+                      autoFocus
+                      type="text"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && canConfirmDelete) confirmPendingDelete();
+                        if (e.key === "Escape") setPendingDelete(null);
+                      }}
+                      placeholder={pendingDelete.confirmTarget}
+                      className="w-full pi-elevated rounded-xl px-3 py-2 text-xs pi-text font-mono focus:outline-none focus:border-red-500 transition"
+                    />
+                  </div>
+                )}
               </div>
-            </div>
-            <div className="p-5 text-xs text-zinc-300 leading-relaxed">
-              {pendingDelete.detail}
-            </div>
-            <div className="px-5 py-3.5 bg-white/[0.02] border-t border-white/[0.06] flex items-center justify-end gap-2">
-              <button
-                onClick={() => setPendingDelete(null)}
-                className="px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition-all"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmPendingDelete}
-                className="px-4 py-1.5 rounded-full bg-red-500 hover:bg-red-400 text-xs font-semibold text-white shadow-lg shadow-red-500/20 transition-all active:scale-95"
-              >
-                Delete Permanently
-              </button>
+
+              <div className="px-5 py-3.5 border-t pi-border flex items-center justify-end gap-2" style={{ backgroundColor: "var(--surface-elevated)" }}>
+                <button
+                  onClick={() => setPendingDelete(null)}
+                  className="px-4 py-1.5 rounded-full pi-elevated hover:bg-[var(--surface-hover)] text-xs font-medium pi-text-sub transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={!canConfirmDelete}
+                  onClick={confirmPendingDelete}
+                  className="px-4 py-1.5 rounded-full bg-red-500 hover:bg-red-600 disabled:opacity-35 disabled:cursor-not-allowed text-xs font-semibold text-white shadow-lg shadow-red-500/20 transition-all active:scale-95"
+                >
+                  Delete Permanently
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 hero-surface hero-modal pi-pill-soft text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5">
