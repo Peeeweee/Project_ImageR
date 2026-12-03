@@ -1,21 +1,22 @@
 {
   "domain": "local_brightfield",
-  "sample_count": 1823,
-  "val_macro_f1": 0.5432,
+  "img_size": 96,
+  "sample_count": 2390,
+  "val_macro_f1": 0.5317,
   "val_per_class_f1": {
-    "target_cell": 0.648,
-    "teardrop_cell": 0.486,
-    "pencil_shape": 0.582,
-    "broken": 0.482,
-    "spikey": 0.6,
-    "damaged": 0.461
+    "target_cell": 0.747,
+    "teardrop_cell": 0.475,
+    "pencil_shape": 0.566,
+    "broken": 0.364,
+    "spikey": 0.562,
+    "damaged": 0.476
   },
   "val_thresholds": {
-    "target_cell": 0.52,
-    "teardrop_cell": 0.5,
-    "pencil_shape": 0.44,
+    "target_cell": 0.4,
+    "teardrop_cell": 0.58,
+    "pencil_shape": 0.52,
     "broken": 0.4,
-    "spikey": 0.56,
-    "damaged": 0.46
+    "spikey": 0.52,
+    "damaged": 0.42
   }
 }

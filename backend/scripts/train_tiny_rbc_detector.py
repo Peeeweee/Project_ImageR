@@ -105,7 +105,7 @@ def collect_training_pairs():
     pairs = []
     saved_root = BASE_DIR / "saved_datasets"
 
-    for ds_name in ["PauNami_Replicates", "MR2"]:
+    for ds_name in ["PauNami_Replicates", "MR2", "FR1"]:
         seed_path = saved_root / ds_name / "seed.json"
         if not seed_path.exists():
             continue
