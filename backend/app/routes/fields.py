@@ -27,7 +27,8 @@ class ManualCellCreate(BaseModel):
 
 
 class BulkCellDelete(BaseModel):
-    cell_ids: List[int]
+    cell_ids: List[int] = []
+    clear_all: bool = False
 
 
 class BulkCellRestore(BaseModel):
@@ -370,23 +371,27 @@ def delete_cell(cell_id: int):
             if r["in_roi"]
         ]
         counts = db.compute_counts_from_cells(in_roi_cells)
+        next_status = "analyzed" if len(in_roi_cells) > 0 else "uploaded"
         conn.execute(
-            "UPDATE fields SET counts_json = ?, total_rbcs = ? WHERE id = ?",
-            (json.dumps(counts), len(in_roi_cells), field_id),
+            "UPDATE fields SET counts_json = ?, total_rbcs = ?, status = ? WHERE id = ?",
+            (json.dumps(counts), len(in_roi_cells), next_status, field_id),
         )
     return {"deleted": True, "field": db.get_field(field_id)}
 
 
 @router.post("/fields/{field_id}/delete-cells")
 def bulk_delete_field_cells(field_id: int, payload: BulkCellDelete):
-    """Atomically delete specific cell IDs from THIS field only (never affects other fields)."""
+    """Atomically delete specific cell IDs (or ALL cells when clear_all=True) from THIS field only."""
     f = db.get_field(field_id)
     if not f:
         raise HTTPException(status_code=404, detail="Field not found")
     ids = [int(cid) for cid in payload.cell_ids]
     deleted_count = 0
     with db.get_conn() as conn:
-        if ids:
+        if payload.clear_all:
+            cur = conn.execute("DELETE FROM cells WHERE field_id = ?", (field_id,))
+            deleted_count = cur.rowcount
+        elif ids:
             placeholders = ",".join("?" for _ in ids)
             cur = conn.execute(
                 f"DELETE FROM cells WHERE field_id = ? AND id IN ({placeholders})",
@@ -400,9 +405,10 @@ def bulk_delete_field_cells(field_id: int, payload: BulkCellDelete):
             if r["in_roi"]
         ]
         counts = db.compute_counts_from_cells(in_roi_cells)
+        next_status = "analyzed" if len(in_roi_cells) > 0 else "uploaded"
         conn.execute(
-            "UPDATE fields SET counts_json = ?, total_rbcs = ? WHERE id = ?",
-            (json.dumps(counts), len(in_roi_cells), field_id),
+            "UPDATE fields SET counts_json = ?, total_rbcs = ?, status = ? WHERE id = ?",
+            (json.dumps(counts), len(in_roi_cells), next_status, field_id),
         )
     return {"deleted_count": deleted_count, "field": db.get_field(field_id), "cells": db.list_cells(field_id)}
 

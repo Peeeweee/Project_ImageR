@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Cpu, Download, Monitor, PanelBottom, PanelLeft, PanelRight, Undo2 } from "lucide-react";
+import { AlertTriangle, Cpu, Download, Monitor, PanelBottom, PanelLeft, PanelRight, RefreshCw, Undo2 } from "lucide-react";
 import { api, type DuplicateMatch } from "./api";
 import { detectBrowserGpuSupport, runBrowserRbcDetector } from "./ml/browserDetector";
 import { CanvasViewer } from "./components/CanvasViewer";
@@ -108,6 +108,8 @@ export default function App() {
   );
   const [reclassifying, setReclassifying] = useState(false);
   const [mlStats, setMlStats] = useState<MLTrainingStats | null>(null);
+  const [updatingApp, setUpdatingApp] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState<number>(0);
   const [overlayStyle, setOverlayStyle] = useState<OverlayStyle>(() =>
     loadStoredJson<OverlayStyle>(STORAGE_KEYS.overlayStyle, "imagej_dot")
   );
@@ -149,6 +151,7 @@ export default function App() {
     name: string;
     detail: string;
     cellIds?: number[];
+    clearAll?: boolean;
   } | null>(null);
   const [undoStack, setUndoStack] = useState<Record<number, CellItem[][]>>({});
   const [toast, setToast] = useState<string | null>(null);
@@ -481,16 +484,17 @@ export default function App() {
 
   const requestDeleteFilteredCells = () => {
     if (!activeField || matchingInRoiCells.length === 0) return;
-    const filterNames =
-      activeFilters.length > 0
-        ? activeFilters.map((id) => categories.find((c) => c.id === id)?.label || id).join(", ")
-        : "All Cells";
+    const isAllVisible = activeFilters.length >= categories.length && verifiedFilter === "all";
+    const filterNames = !isAllVisible
+      ? activeFilters.map((id) => categories.find((c) => c.id === id)?.label || id).join(", ")
+      : "All Cells";
     setPendingDelete({
       type: "filtered_cells",
       id: activeField.id,
       name: `${activeField.name} — ${filterNames} (${matchingInRoiCells.length} cells)`,
-      detail: `Are you sure you want to delete ${matchingInRoiCells.length} labeled cell(s) matching "${filterNames}" in ${activeField.name}? Only THIS field will be modified (other fields in this replicate will NOT be touched). You can click Undo (or Ctrl+Z) anytime to restore them.`,
+      detail: `Are you sure you want to permanently delete ${matchingInRoiCells.length} labeled cell(s) matching "${filterNames}" in ${activeField.name}? Only THIS field will be modified (other fields in this replicate will NOT be touched).`,
       cellIds: matchingInRoiCells.map((c) => c.id),
+      clearAll: isAllVisible,
     });
   };
 
@@ -505,7 +509,7 @@ export default function App() {
     } else if (target.type === "filtered_cells" && target.cellIds) {
       pushUndoSnapshot(target.id, cells);
       try {
-        const res = await api.bulkDeleteCells(target.id, target.cellIds);
+        const res = await api.bulkDeleteCells(target.id, target.cellIds, Boolean(target.clearAll));
         setCells(res.cells);
         setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
         notify(`Deleted ${res.deleted_count} cell(s) from ${activeField?.name || "field"} — click Undo to restore`);
@@ -793,6 +797,36 @@ export default function App() {
     }
   };
 
+  const handleCheckOrApplyUpdate = async () => {
+    setUpdatingApp(true);
+    try {
+      const check = await api.checkUpdate();
+      if (!check.ok) {
+        notify(check.message || "Update check unavailable");
+        return;
+      }
+      if (check.up_to_date) {
+        setUpdateAvailable(0);
+        notify(`Up to date (${check.local_sha || "latest"})`);
+        return;
+      }
+      setUpdateAvailable(check.behind_count || 1);
+      notify(`Pulling ${check.behind_count} update(s) from GitHub...`);
+      const applied = await api.applyUpdate();
+      if (applied.ok && applied.updated) {
+        setUpdateAvailable(0);
+        notify(applied.message);
+        setTimeout(() => window.location.reload(), 1200);
+      } else {
+        notify(applied.message || "Already up to date");
+      }
+    } catch (e) {
+      notify(`Update check failed: ${String(e)}`);
+    } finally {
+      setUpdatingApp(false);
+    }
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col p-2.5 gap-2.5 pi-text overflow-hidden">
       {/* Floating GitHub-Inspired Glass Header */}
@@ -887,6 +921,17 @@ export default function App() {
             <Cpu className="w-3 h-3 pi-accent-text" />
             {gpuLabel}
           </span>
+          <button
+            disabled={updatingApp}
+            onClick={handleCheckOrApplyUpdate}
+            className="relative p-1.5 rounded-full pi-elevated hover:bg-[var(--surface-hover)] disabled:opacity-40 pi-text-sub hover:pi-text transition"
+            title="Check & fetch latest updates from GitHub"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${updatingApp ? "animate-spin" : ""}`} />
+            {updateAvailable > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[var(--surface-solid)]" />
+            )}
+          </button>
           <button
             disabled={replicates.length === 0}
             onClick={() => setShowExport(true)}

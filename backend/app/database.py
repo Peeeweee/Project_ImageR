@@ -79,6 +79,11 @@ def init_db() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_fields_replicate ON fields(replicate_id);
             CREATE INDEX IF NOT EXISTS idx_cells_field ON cells(field_id);
+
+            CREATE TABLE IF NOT EXISTS deleted_seeds (
+                name_lower TEXT PRIMARY KEY,
+                deleted_at TEXT NOT NULL
+            );
             """
         )
     try:
@@ -132,13 +137,18 @@ def seed_bundled_datasets() -> None:
             r["name"].strip().lower()
             for r in conn.execute("SELECT name FROM replicates").fetchall()
         }
+        deleted_names = {
+            r["name_lower"].strip().lower()
+            for r in conn.execute("SELECT name_lower FROM deleted_seeds").fetchall()
+        }
 
     for seed_file in sorted(saved_root.glob("*/seed.json")):
         try:
             bundle_dir = seed_file.parent
             data = json.loads(seed_file.read_text(encoding="utf-8"))
             rep_meta = data["replicate"]
-            if rep_meta["name"].strip().lower() in existing_names:
+            rep_key = rep_meta["name"].strip().lower()
+            if rep_key in existing_names or rep_key in deleted_names:
                 continue
             rep = create_replicate(
                 rep_meta["name"],
@@ -263,8 +273,20 @@ def update_replicate(rep_id: int, name: Optional[str] = None, grid_rows: Optiona
 
 def delete_replicate(rep_id: int) -> bool:
     with get_conn() as conn:
+        row = conn.execute("SELECT name FROM replicates WHERE id = ?", (rep_id,)).fetchone()
+        if row:
+            name_lower = row["name"].strip().lower()
+            conn.execute(
+                "INSERT OR REPLACE INTO deleted_seeds (name_lower, deleted_at) VALUES (?, ?)",
+                (name_lower, _now()),
+            )
         cur = conn.execute("DELETE FROM replicates WHERE id = ?", (rep_id,))
-        return cur.rowcount > 0
+        deleted = cur.rowcount > 0
+    if deleted:
+        rep_dir = UPLOADS_DIR / f"rep_{rep_id}"
+        if rep_dir.exists():
+            shutil.rmtree(rep_dir, ignore_errors=True)
+    return deleted
 
 
 def _row_to_field(row: sqlite3.Row) -> Dict[str, Any]:

@@ -181,6 +181,23 @@ export const api = {
 
   mlStats: () => req<MLTrainingStats>("/ml/stats"),
 
+  checkUpdate: () =>
+    req<{
+      ok: boolean;
+      up_to_date: boolean;
+      behind_count?: number;
+      local_sha?: string;
+      remote_sha?: string;
+      latest_message?: string;
+      message?: string;
+    }>("/system/check-update"),
+
+  applyUpdate: () =>
+    req<{ ok: boolean; updated: boolean; rebuilt?: boolean; local_sha?: string; message: string }>(
+      "/system/apply-update",
+      { method: "POST" }
+    ),
+
   analyzeReplicateAll: (
     replicateId: number,
     opts: { use_cellpose?: boolean; small_threshold?: number; large_threshold?: number } = {}
@@ -208,11 +225,11 @@ export const api = {
   deleteCell: (cellId: number) =>
     req<{ deleted: boolean; field: FieldItem }>(`/cells/${cellId}`, { method: "DELETE" }),
 
-  bulkDeleteCells: (fieldId: number, cell_ids: number[]) =>
+  bulkDeleteCells: (fieldId: number, cell_ids: number[], clear_all = false) =>
     req<{ deleted_count: number; field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/delete-cells`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cell_ids }),
+      body: JSON.stringify({ cell_ids, clear_all }),
     }),
 
   restoreCells: (fieldId: number, cells: CellItem[]) =>
