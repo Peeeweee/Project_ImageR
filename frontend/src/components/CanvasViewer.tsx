@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Crosshair, EyeOff, Grid3X3, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../api";
-import type { CanvasTool, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle } from "../types";
+import type { CanvasTool, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle, VerifiedFilter } from "../types";
 
 interface Props {
   field: FieldItem | null;
@@ -10,6 +10,7 @@ interface Props {
   colors: Record<string, string>;
   activeFilters: string[];
   filterMode: FilterMode;
+  verifiedFilter?: VerifiedFilter;
   overlayStyle: OverlayStyle;
   markerScale: number;
   showLabels: boolean;
@@ -17,6 +18,7 @@ interface Props {
   showScaleBar: boolean;
   scaleBarUm: number;
   scaleBarColor: string;
+  pxPerUm?: number;
   tool: CanvasTool;
   addMarkerLabels: string[];
   onToolChange: (t: CanvasTool) => void;
@@ -109,6 +111,7 @@ export const CanvasViewer: React.FC<Props> = ({
   colors,
   activeFilters,
   filterMode,
+  verifiedFilter = "all",
   overlayStyle,
   markerScale,
   showLabels,
@@ -116,6 +119,7 @@ export const CanvasViewer: React.FC<Props> = ({
   showScaleBar,
   scaleBarUm,
   scaleBarColor,
+  pxPerUm = 2.8,
   tool,
   addMarkerLabels,
   onToolChange,
@@ -138,6 +142,7 @@ export const CanvasViewer: React.FC<Props> = ({
   const [canvasTick, setCanvasTick] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [hoveredCell, setHoveredCell] = useState<{ cell: CellItem; x: number; y: number } | null>(null);
   const [gridRows, setGridRows] = useState(4);
   const [gridCols, setGridCols] = useState(4);
   const [gridLocked, setGridLocked] = useState<boolean>(() => {
@@ -235,6 +240,8 @@ export const CanvasViewer: React.FC<Props> = ({
     const img = imgRef.current;
     const inside = img ? pointInGridRoiLocal(c, roi, img.naturalWidth, img.naturalHeight) : c.in_roi;
     if (!inside) return false;
+    if (verifiedFilter === "verified" && !c.is_verified) return false;
+    if (verifiedFilter === "unverified" && c.is_verified) return false;
     if (activeFilters.length === 0) return true;
     const set = new Set(c.labels);
     if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
@@ -346,15 +353,37 @@ export const CanvasViewer: React.FC<Props> = ({
       ctx.restore();
     }
 
-    // 2. Draw Cell Overlays — EXACT ImageJ Point Tool style (tiny crisp crosshair + dot dead-center on cell)
+    // 2. Draw Cell Overlays — EXACT ImageJ Point Tool style + multi-label halo + smart anti-clutter numbers
     const invZ = 1 / zoom;
     let shownIdx = 0;
+    const drawnLabelScreenPts: [number, number][] = [];
+    const declutterLabels = showLabels && zoom < 0.48 && cells.length > 40;
 
     for (const cell of cells) {
       if (!cellMatches(cell)) continue;
       shownIdx += 1;
       const primary = pickPrimaryLabel(cell.labels, activeFilters);
       const hex = colors[primary] || "#ef4444";
+      const abnormalCount = cell.labels.filter((l) => l !== "normal" && l !== "size_normal").length;
+
+      // Subtle outer halo for multi-label abnormal cells (2+ traits)
+      if (abnormalCount >= 2 && (overlayStyle === "imagej_dot" || overlayStyle === "imagej_crosshair")) {
+        ctx.beginPath();
+        ctx.arc(cell.cx, cell.cy, 6.8 * markerScale * invZ, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(244, 114, 182, 0.78)";
+        ctx.lineWidth = 1.1 * invZ;
+        ctx.stroke();
+      }
+
+      // Highlight ring on hovered cell
+      if (hoveredCell && hoveredCell.cell.id === cell.id) {
+        const hr = Math.max(10 * invZ, (cell.equiv_diameter_px || 18) * 0.65);
+        ctx.beginPath();
+        ctx.arc(cell.cx, cell.cy, hr, 0, Math.PI * 2);
+        ctx.strokeStyle = "#f472b6";
+        ctx.lineWidth = 2.2 * invZ;
+        ctx.stroke();
+      }
 
       if (overlayStyle === "imagej_dot" || overlayStyle === "imagej_crosshair") {
         // Exact ImageJ style: tiny white crosshair (+) + tiny solid colored dot dead-center on (cx, cy)
@@ -409,14 +438,30 @@ export const CanvasViewer: React.FC<Props> = ({
       }
 
       if (showLabels) {
-        // Small, crisp ImageJ number tucked cleanly below-right of the crosshair
-        const fontSize = Math.max(8, Math.round(9.5 * markerScale * invZ));
-        ctx.font = `600 ${fontSize}px Arial, sans-serif`;
-        const txt = String(activeFilters.length > 0 ? shownIdx : cell.cell_index);
-        const tx = cell.cx + 4 * markerScale * invZ;
-        const ty = cell.cy + 10 * markerScale * invZ;
-        ctx.fillStyle = hex;
-        ctx.fillText(txt, tx, ty);
+        const sx = cell.cx * zoom + pan.x;
+        const sy = cell.cy * zoom + pan.y;
+        let skip = false;
+        if (declutterLabels && (!hoveredCell || hoveredCell.cell.id !== cell.id)) {
+          for (const [px, py] of drawnLabelScreenPts) {
+            if (Math.hypot(sx - px, sy - py) < 20) {
+              skip = true;
+              break;
+            }
+          }
+        }
+        if (!skip) {
+          drawnLabelScreenPts.push([sx, sy]);
+          const fontSize = Math.max(8, Math.round(9.5 * markerScale * invZ));
+          ctx.font = `600 ${fontSize}px Arial, sans-serif`;
+          const txt = String(activeFilters.length > 0 ? shownIdx : cell.cell_index);
+          const tx = cell.cx + 4 * markerScale * invZ;
+          const ty = cell.cy + 10 * markerScale * invZ;
+          ctx.lineWidth = 2.2 * invZ;
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
+          ctx.strokeText(txt, tx, ty);
+          ctx.fillStyle = hex;
+          ctx.fillText(txt, tx, ty);
+        }
       }
     }
 
@@ -448,7 +493,7 @@ export const CanvasViewer: React.FC<Props> = ({
     }
 
     ctx.restore();
-  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor, tool, gridLocked]);
+  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, verifiedFilter, hoveredCell, overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor, tool, gridLocked]);
 
   // Number-key hotkeys (1-9, 0) for ultra-fast Manual Label switching!
   useEffect(() => {
@@ -580,7 +625,22 @@ export const CanvasViewer: React.FC<Props> = ({
 
   const handleMouseMove = (e: React.MouseEvent) => {
     const st = dragState.current;
-    if (st.mode === "none" || !imgRef.current) return;
+    if (st.mode === "none") {
+      if (tool === "select" && imgRef.current && field && containerRef.current) {
+        const { ix, iy } = screenToImage(e.clientX, e.clientY);
+        const hit = findNearestCell(ix, iy);
+        if (hit) {
+          const rect = containerRef.current.getBoundingClientRect();
+          setHoveredCell({ cell: hit, x: e.clientX - rect.left, y: e.clientY - rect.top });
+        } else if (hoveredCell) {
+          setHoveredCell(null);
+        }
+      } else if (hoveredCell) {
+        setHoveredCell(null);
+      }
+      return;
+    }
+    if (!imgRef.current) return;
 
     if (st.mode === "pan") {
       setPan({
@@ -678,10 +738,10 @@ export const CanvasViewer: React.FC<Props> = ({
       {/* Floating HeroUI Curved Toolbar Dock */}
       <div className="px-3 py-1.5 hero-surface rounded-2xl flex items-center justify-between gap-2 overflow-x-auto shrink-0">
         <div className="flex items-center gap-1.5">
-          <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-full border border-white/[0.07]">
+          <div className="flex items-center gap-0.5 pi-elevated p-0.5 rounded-full">
             <button
               onClick={() => onToolChange("select")}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "select" ? "bg-cyan-500 text-white shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "select" ? "pi-pill-active" : "pi-text-sub hover:pi-text hover:bg-[var(--surface-hover)]"
                 }`}
             >
               <MousePointer2 className="w-3.5 h-3.5" />
@@ -690,7 +750,7 @@ export const CanvasViewer: React.FC<Props> = ({
             <button
               disabled={gridLocked || !showGrid}
               onClick={() => onToolChange("grid")}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all ${tool === "grid" && !gridLocked && showGrid ? "bg-cyan-500 text-white shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all ${tool === "grid" && !gridLocked && showGrid ? "pi-pill-active" : "pi-text-sub hover:pi-text hover:bg-[var(--surface-hover)]"
                 }`}
               title={!showGrid ? "Turn Grid On to align it" : gridLocked ? "Unlock the grid first to move or resize it" : "Drag corners or inside grid to align"}
             >
@@ -699,7 +759,7 @@ export const CanvasViewer: React.FC<Props> = ({
             </button>
             <button
               onClick={() => onToolChange("add_marker")}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "add_marker" ? "bg-emerald-500 text-white font-semibold shadow-sm" : "text-zinc-300 hover:text-white hover:bg-white/[0.06]"
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "add_marker" ? "bg-emerald-500 text-white font-semibold shadow-sm" : "pi-text-sub hover:pi-text hover:bg-[var(--surface-hover)]"
                 }`}
               title="Easy Manual Label: Left-click to stamp/relabel, Right-click any marker to delete, Keys 1-9 switch class"
             >
@@ -715,8 +775,8 @@ export const CanvasViewer: React.FC<Props> = ({
             }}
             className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all ${
               showGrid
-                ? "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/35 hover:bg-cyan-500/25"
-                : "bg-white/[0.05] text-zinc-400 border border-white/[0.08] hover:text-zinc-200 hover:bg-white/[0.1]"
+                ? "pi-pill-soft"
+                : "pi-elevated pi-text-muted hover:pi-text"
             }`}
             title={showGrid ? "Remove / hide the counting grid overlay (also applies to exported images)" : "Show the counting grid overlay"}
           >
@@ -740,8 +800,8 @@ export const CanvasViewer: React.FC<Props> = ({
                       if (field) onSaveGrid(p.r, p.c, roi, false);
                     }}
                     className={`px-2 py-0.5 rounded-full text-[11px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all ${gridRows === p.r && gridCols === p.c
-                      ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40"
-                      : "text-zinc-400 hover:text-white"
+                      ? "pi-pill-soft font-semibold"
+                      : "pi-text-muted hover:pi-text"
                       }`}
                   >
                     {p.label}
@@ -824,7 +884,7 @@ export const CanvasViewer: React.FC<Props> = ({
               <button
                 disabled={!field}
                 onClick={() => onSaveGrid(gridRows, gridCols, roi, true)}
-                className="px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 ring-1 ring-cyan-400/40 text-[11px] font-medium text-cyan-200 transition"
+                className="px-2.5 py-1 rounded-full pi-pill-soft text-[11px] font-medium transition hover:opacity-90"
               >
                 Apply All
               </button>
@@ -888,9 +948,47 @@ export const CanvasViewer: React.FC<Props> = ({
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
+          onMouseLeave={() => {
+            handleMouseUp();
+            setHoveredCell(null);
+          }}
           onContextMenu={handleContextMenu}
         />
+
+        {/* Floating Live Hover Inspector Tooltip */}
+        {hoveredCell && (
+          <div
+            style={{
+              left: Math.min((containerRef.current?.clientWidth || 400) - 210, Math.max(12, hoveredCell.x + 14)),
+              top: Math.max(12, hoveredCell.y - 12),
+            }}
+            className="pointer-events-none absolute z-30 w-48 hero-surface rounded-2xl p-2.5 text-[11px] shadow-2xl pi-animate-in"
+          >
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="font-bold pi-text font-mono">RBC #{hoveredCell.cell.cell_index}</span>
+              <span className="font-mono pi-accent-text text-[10px]">
+                Ø {(hoveredCell.cell.equiv_diameter_px / pxPerUm).toFixed(1)} µm
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {hoveredCell.cell.labels.map((lbl) => {
+                const cat = categories.find((c) => c.id === lbl);
+                const hex = colors[lbl] || cat?.default_color || "#fff";
+                const sc = hoveredCell.cell.scores[lbl];
+                return (
+                  <span
+                    key={lbl}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full pi-elevated text-[10px] pi-text-sub"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: hex }} />
+                    {lbl === "normal" ? "Normal" : cat?.label || lbl}
+                    {sc !== undefined && <span className="font-mono pi-text-muted">{Math.round(sc * 100)}%</span>}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Floating Bottom-Left Status Pill */}
         {field && (field.status === "analyzed" || field.total_rbcs > 0) && (

@@ -1,12 +1,21 @@
 import React from "react";
-import { Filter, Palette, RotateCcw, Sparkles, Trash2, Undo2 } from "lucide-react";
-import type { CanvasTool, CategoryMeta, FilterMode, OverlayStyle } from "../types";
+import { Filter, Palette, RefreshCw, RotateCcw, SlidersHorizontal, Sparkles, Trash2, Undo2 } from "lucide-react";
+import type {
+  CanvasTool,
+  CategoryMeta,
+  FilterMode,
+  MLTrainingStats,
+  OverlayStyle,
+  SensitivityMode,
+  VerifiedFilter,
+} from "../types";
 
 interface Props {
   categories: CategoryMeta[];
   colors: Record<string, string>;
   activeFilters: string[];
   filterMode: FilterMode;
+  verifiedFilter: VerifiedFilter;
   overlayStyle: OverlayStyle;
   markerScale: number;
   showLabels: boolean;
@@ -21,15 +30,22 @@ interface Props {
   totalCount: number;
   colorMode: "individual" | "group";
   finetuning: boolean;
+  reclassifying: boolean;
+  sensitivity: SensitivityMode;
+  sizeTolerance: number;
+  mlStats: MLTrainingStats | null;
+  hasActiveFieldCells: boolean;
   onColorModeChange: (m: "individual" | "group") => void;
   onGroupColorChange: (group: string, hex: string) => void;
   onColorChange: (id: string, hex: string) => void;
   onResetColors: () => void;
   onToggleFilter: (id: string) => void;
   onOnlyFilter: (id: string) => void;
+  onNormalOnly: () => void;
   onAbnormalOnly: () => void;
   onClearFilters: () => void;
   onFilterModeChange: (m: FilterMode) => void;
+  onVerifiedFilterChange: (v: VerifiedFilter) => void;
   onOverlayStyleChange: (s: OverlayStyle) => void;
   onMarkerScaleChange: (s: number) => void;
   onShowLabelsChange: (v: boolean) => void;
@@ -37,6 +53,9 @@ interface Props {
   onScaleBarUmChange: (um: number) => void;
   onScaleBarColorChange: (hex: string) => void;
   onToggleAddMarkerLabel: (id: string) => void;
+  onSensitivityChange: (s: SensitivityMode) => void;
+  onSizeToleranceChange: (tol: number) => void;
+  onReclassify: () => void;
   onFinetune: () => void;
   onResetModel: () => void;
   canUndo: boolean;
@@ -45,10 +64,10 @@ interface Props {
 }
 
 const GROUPS = [
-  { id: "baseline", title: "Baseline", badge: "bg-white/[0.08] text-zinc-200 ring-1 ring-white/10" },
-  { id: "cell_shape", title: "Cell Shape", badge: "bg-red-500/20 text-red-300 ring-1 ring-red-400/30" },
-  { id: "size_variation", title: "Size Variation", badge: "bg-yellow-400/20 text-yellow-200 ring-1 ring-yellow-400/30" },
-  { id: "membrane_condition", title: "Membrane Condition", badge: "bg-blue-500/20 text-blue-300 ring-1 ring-blue-400/30" },
+  { id: "baseline", title: "Baseline", badge: "pi-elevated pi-text-sub" },
+  { id: "cell_shape", title: "Cell Shape", badge: "bg-rose-500/15 text-rose-500 ring-1 ring-rose-400/30" },
+  { id: "size_variation", title: "Size Variation", badge: "bg-amber-400/15 text-amber-500 ring-1 ring-amber-400/30" },
+  { id: "membrane_condition", title: "Membrane Condition", badge: "bg-blue-500/15 text-blue-500 ring-1 ring-blue-400/30" },
 ] as const;
 
 export const ColorFilterPanel: React.FC<Props> = ({
@@ -56,6 +75,7 @@ export const ColorFilterPanel: React.FC<Props> = ({
   colors,
   activeFilters,
   filterMode,
+  verifiedFilter,
   overlayStyle,
   markerScale,
   showLabels,
@@ -70,15 +90,22 @@ export const ColorFilterPanel: React.FC<Props> = ({
   totalCount,
   colorMode,
   finetuning,
+  reclassifying,
+  sensitivity,
+  sizeTolerance,
+  mlStats,
+  hasActiveFieldCells,
   onColorModeChange,
   onGroupColorChange,
   onColorChange,
   onResetColors,
   onToggleFilter,
   onOnlyFilter,
+  onNormalOnly,
   onAbnormalOnly,
   onClearFilters,
   onFilterModeChange,
+  onVerifiedFilterChange,
   onOverlayStyleChange,
   onMarkerScaleChange,
   onShowLabelsChange,
@@ -86,58 +113,64 @@ export const ColorFilterPanel: React.FC<Props> = ({
   onScaleBarUmChange,
   onScaleBarColorChange,
   onToggleAddMarkerLabel,
+  onSensitivityChange,
+  onSizeToleranceChange,
+  onReclassify,
   onFinetune,
   onResetModel,
   canUndo,
   onRequestDeleteFiltered,
   onUndoCells,
 }) => {
-  const isFiltering = activeFilters.length > 0;
+  const isFiltering = activeFilters.length > 0 || verifiedFilter !== "all";
+  const isNormalOnly = activeFilters.length === 1 && activeFilters[0] === "normal";
 
   return (
     <aside className="w-full hero-surface rounded-2xl flex flex-col h-full overflow-y-auto p-3.5 space-y-4">
-      {/* ImageJ Add Tool Active Bar (only shown when ImageJ Add tool is active) */}
+      {/* ImageJ Add Tool Active Bar */}
       {tool === "add_marker" && (
-        <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 space-y-2">
-          <div className="text-[11px] font-bold text-emerald-300">Manual Stamp — Labels to Apply:</div>
+        <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 space-y-2 pi-animate-in">
+          <div className="text-[11px] font-bold text-emerald-500">Manual Stamp — Labels to Apply:</div>
           <div className="flex flex-wrap gap-1">
-            {categories.map((cat) => {
-              const on = addMarkerLabels.includes(cat.id);
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => onToggleAddMarkerLabel(cat.id)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] transition-all ${
-                    on
-                      ? "bg-emerald-500 text-white font-semibold shadow-sm"
-                      : "bg-white/[0.04] border border-white/[0.08] text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
+            {categories
+              .filter((c) => c.id !== "abnormal_cells")
+              .map((cat) => {
+                const on = addMarkerLabels.includes(cat.id);
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => onToggleAddMarkerLabel(cat.id)}
+                    className={`px-2 py-0.5 rounded-full text-[10px] transition-all ${
+                      on
+                        ? "bg-emerald-500 text-white font-semibold shadow-sm"
+                        : "pi-elevated pi-text-muted hover:pi-text"
+                    }`}
+                  >
+                    {cat.id === "normal" ? "Normal RBC" : cat.label}
+                  </button>
+                );
+              })}
           </div>
         </div>
       )}
 
-      {/* ImageJ Marker Style & Size */}
+      {/* Marker Style & Size */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <Palette className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider pi-text-muted flex items-center gap-1.5">
+            <Palette className="w-3.5 h-3.5 pi-accent-text" />
             Marker Style
           </span>
           <button
             onClick={onResetColors}
-            className="text-[11px] text-zinc-400 hover:text-white px-2 py-0.5 rounded-full hover:bg-white/[0.06] flex items-center gap-1 transition"
+            className="text-[11px] pi-text-muted hover:pi-text px-2 py-0.5 rounded-full hover:bg-[var(--surface-hover)] flex items-center gap-1 transition"
             title="Reset default colors"
           >
             <RotateCcw className="w-3 h-3" /> Reset
           </button>
         </div>
 
-        <div className="grid grid-cols-5 gap-0.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.07]">
+        <div className="grid grid-cols-5 gap-0.5 p-1 rounded-full pi-elevated">
           {(
             [
               ["imagej_dot", "ImageJ"],
@@ -152,8 +185,8 @@ export const ColorFilterPanel: React.FC<Props> = ({
               onClick={() => onOverlayStyleChange(id)}
               className={`py-1 px-1 rounded-full text-[10px] transition-all ${
                 overlayStyle === id
-                  ? "bg-cyan-500 text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-100"
+                  ? "pi-pill-active font-semibold"
+                  : "pi-text-muted hover:pi-text"
               }`}
             >
               {label}
@@ -161,9 +194,9 @@ export const ColorFilterPanel: React.FC<Props> = ({
           ))}
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-zinc-300">
+        <div className="flex items-center justify-between text-[11px] pi-text-sub">
           <span>Marker Size</span>
-          <div className="flex gap-0.5 p-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
+          <div className="flex gap-0.5 p-0.5 rounded-full pi-elevated">
             {[
               [0.75, "Tiny"],
               [1.0, "Normal"],
@@ -174,8 +207,8 @@ export const ColorFilterPanel: React.FC<Props> = ({
                 onClick={() => onMarkerScaleChange(Number(val))}
                 className={`px-2.5 py-0.5 rounded-full text-[10px] transition-all ${
                   markerScale === val
-                    ? "bg-cyan-500/25 text-cyan-200 font-semibold ring-1 ring-cyan-400/40"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "pi-pill-soft font-semibold"
+                    : "pi-text-muted hover:pi-text"
                 }`}
               >
                 {lbl}
@@ -184,19 +217,19 @@ export const ColorFilterPanel: React.FC<Props> = ({
           </div>
         </div>
 
-        <label className="flex items-center justify-between text-xs text-zinc-300 cursor-pointer">
+        <label className="flex items-center justify-between text-xs pi-text-sub cursor-pointer">
           <span>Show Numbers</span>
           <input
             type="checkbox"
             checked={showLabels}
             onChange={(e) => onShowLabelsChange(e.target.checked)}
-            className="accent-cyan-500"
+            style={{ accentColor: "var(--accent)" }}
           />
         </label>
 
         {/* Auto-Calibrated Neubauer µm Scale Bar */}
-        <div className="pt-2 border-t border-white/[0.06] space-y-2">
-          <div className="flex items-center justify-between text-xs text-zinc-300">
+        <div className="pt-2 border-t pi-border space-y-2">
+          <div className="flex items-center justify-between text-xs pi-text-sub">
             <label
               className="flex items-center gap-2 cursor-pointer"
               title="Auto-calibrated from your Neubauer hemocytometer grid (50 µm per sub-square). Also burned permanently into exported PNG images!"
@@ -217,30 +250,31 @@ export const ColorFilterPanel: React.FC<Props> = ({
                 type="checkbox"
                 checked={showScaleBar}
                 onChange={(e) => onShowScaleBarChange(e.target.checked)}
-                className="accent-cyan-500 cursor-pointer"
+                style={{ accentColor: "var(--accent)" }}
+                className="cursor-pointer"
               />
             </div>
           </div>
           {showScaleBar && (
             <>
-              <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
+              <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-full pi-elevated">
                 {[10, 20, 50, 100].map((um) => (
                   <button
                     key={um}
                     onClick={() => onScaleBarUmChange(um)}
                     className={`py-0.5 rounded-full text-[10px] font-mono transition-all ${
                       scaleBarUm === um
-                        ? "bg-cyan-500/25 text-cyan-200 font-semibold ring-1 ring-cyan-400/40"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        ? "pi-pill-soft font-semibold"
+                        : "pi-text-muted hover:pi-text"
                     }`}
                   >
                     {um} µm
                   </button>
                 ))}
               </div>
-              <div className="text-[10px] font-mono text-zinc-500 flex items-center justify-between px-0.5">
+              <div className="text-[10px] font-mono pi-text-muted flex items-center justify-between px-0.5">
                 <span>Neubauer 50 µm/sq</span>
-                <span className="text-zinc-400">{pxPerUm.toFixed(2)} px/µm</span>
+                <span className="pi-text-sub">{pxPerUm.toFixed(2)} px/µm</span>
               </div>
             </>
           )}
@@ -248,42 +282,71 @@ export const ColorFilterPanel: React.FC<Props> = ({
       </div>
 
       {/* Filter & Custom Colors Section */}
-      <div className="space-y-2.5 border-t border-white/[0.06] pt-3.5">
+      <div className="space-y-2.5 border-t pi-border pt-3.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-amber-400" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider pi-text-muted flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5 text-amber-500" />
             Filter & Colors
           </span>
-          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">
+          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full pi-pill-soft font-semibold">
             {visibleCount}/{totalCount}
           </span>
         </div>
 
         {/* Quick Filter Presets */}
-        <div className="grid grid-cols-3 gap-1 text-[11px]">
+        <div className="grid grid-cols-4 gap-1 text-[10px]">
           <button
             onClick={onClearFilters}
             className={`py-1.5 rounded-full font-medium transition-all ${
-              !isFiltering
-                ? "bg-cyan-500 text-white shadow-sm shadow-cyan-500/25"
-                : "bg-white/[0.04] border border-white/[0.07] text-zinc-300 hover:bg-white/[0.08]"
+              !isFiltering ? "pi-pill-active" : "pi-elevated pi-text-sub hover:bg-[var(--surface-hover)]"
             }`}
           >
-            Show All
+            All
+          </button>
+          <button
+            onClick={onNormalOnly}
+            className={`py-1.5 rounded-full font-medium transition-all ${
+              isNormalOnly
+                ? "bg-emerald-500 text-white shadow-sm"
+                : "pi-elevated text-emerald-500 hover:bg-emerald-500/15"
+            }`}
+          >
+            Normal
           </button>
           <button
             onClick={onAbnormalOnly}
-            className="py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-amber-300 hover:bg-amber-500/15 font-medium transition"
+            className="py-1.5 rounded-full pi-elevated text-amber-500 hover:bg-amber-500/15 font-medium transition"
           >
             Abnormal
           </button>
           <button
             onClick={() => onFilterModeChange(filterMode === "any" ? "all" : "any")}
-            className="py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-zinc-200 hover:bg-white/[0.08] font-medium transition"
+            className="py-1.5 rounded-full pi-elevated pi-text-sub hover:bg-[var(--surface-hover)] font-mono font-semibold transition"
             title="Switch between Match ANY (OR) and Match ALL (AND) when multiple filters are checked"
           >
             {filterMode.toUpperCase()}
           </button>
+        </div>
+
+        {/* Verification Audit Filter */}
+        <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-full pi-elevated text-[10px]">
+          {(
+            [
+              ["all", "All Cells"],
+              ["verified", "Verified"],
+              ["unverified", "Unverified"],
+            ] as [VerifiedFilter, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => onVerifiedFilterChange(id)}
+              className={`py-1 rounded-full font-medium transition-all ${
+                verifiedFilter === id ? "pi-pill-soft font-semibold" : "pi-text-muted hover:pi-text"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Delete Filtered Cells (this field only) + Undo */}
@@ -291,7 +354,7 @@ export const ColorFilterPanel: React.FC<Props> = ({
           <button
             disabled={visibleCount === 0}
             onClick={onRequestDeleteFiltered}
-            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-full bg-red-500/15 hover:bg-red-500/25 disabled:opacity-35 text-red-300 border border-red-400/30 font-medium transition"
+            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-full bg-red-500/15 hover:bg-red-500/25 disabled:opacity-35 text-red-400 border border-red-400/30 font-medium transition"
             title={
               isFiltering
                 ? `Delete the ${visibleCount} filtered cell(s) in THIS field only (asks for confirmation first)`
@@ -304,7 +367,7 @@ export const ColorFilterPanel: React.FC<Props> = ({
           <button
             disabled={!canUndo}
             onClick={onUndoCells}
-            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-full bg-white/[0.05] hover:bg-cyan-500/20 disabled:opacity-35 text-cyan-200 border border-white/[0.08] hover:border-cyan-400/40 font-medium transition"
+            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-full pi-elevated hover:bg-[var(--surface-hover)] disabled:opacity-35 pi-accent-text font-medium transition"
             title="Undo last cell deletion or edit in this field (Ctrl+Z)"
           >
             <Undo2 className="w-3 h-3" />
@@ -313,15 +376,13 @@ export const ColorFilterPanel: React.FC<Props> = ({
         </div>
 
         {/* Color Mode Toggle: Group vs Individual */}
-        <div className="flex items-center justify-between gap-1 text-[11px] bg-white/[0.03] p-1 rounded-full border border-white/[0.07]">
-          <span className="text-zinc-400 pl-2">Color Mode</span>
+        <div className="flex items-center justify-between gap-1 text-[11px] pi-elevated p-1 rounded-full">
+          <span className="pi-text-muted pl-2">Color Mode</span>
           <div className="flex gap-0.5">
             <button
               onClick={() => onColorModeChange("group")}
               className={`px-2.5 py-0.5 rounded-full font-medium transition-all ${
-                colorMode === "group"
-                  ? "bg-cyan-500 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+                colorMode === "group" ? "pi-pill-active" : "pi-text-muted hover:pi-text"
               }`}
               title="Color each morphology group together"
             >
@@ -330,11 +391,9 @@ export const ColorFilterPanel: React.FC<Props> = ({
             <button
               onClick={() => onColorModeChange("individual")}
               className={`px-2.5 py-0.5 rounded-full font-medium transition-all ${
-                colorMode === "individual"
-                  ? "bg-cyan-500 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+                colorMode === "individual" ? "pi-pill-active" : "pi-text-muted hover:pi-text"
               }`}
-              title="Pick individual colors per category"
+              title="Pick distinct individual colors per category"
             >
               Individual
             </button>
@@ -354,7 +413,7 @@ export const ColorFilterPanel: React.FC<Props> = ({
                     {g.title}
                   </div>
                   {colorMode === "group" && g.id !== "baseline" && (
-                    <label className="flex items-center gap-1.5 text-[10px] text-zinc-400 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-[10px] pi-text-muted cursor-pointer">
                       <span>Group</span>
                       <input
                         type="color"
@@ -374,8 +433,8 @@ export const ColorFilterPanel: React.FC<Props> = ({
                       key={cat.id}
                       className={`group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs transition-all ${
                         isChecked
-                          ? "bg-cyan-500/15 ring-1 ring-cyan-400/50 text-white"
-                          : "bg-white/[0.03] border border-white/[0.05] text-zinc-300 hover:bg-white/[0.06]"
+                          ? "pi-pill-soft font-medium"
+                          : "pi-elevated pi-text-sub hover:bg-[var(--surface-hover)]"
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -383,7 +442,8 @@ export const ColorFilterPanel: React.FC<Props> = ({
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => onToggleFilter(cat.id)}
-                          className="accent-cyan-500 w-3.5 h-3.5 cursor-pointer shrink-0"
+                          style={{ accentColor: "var(--accent)" }}
+                          className="w-3.5 h-3.5 cursor-pointer shrink-0"
                           title={`Filter by ${cat.label}`}
                         />
                         <input
@@ -395,20 +455,20 @@ export const ColorFilterPanel: React.FC<Props> = ({
                         />
                         <span
                           onClick={() => onToggleFilter(cat.id)}
-                          className="truncate cursor-pointer select-none hover:text-cyan-200"
+                          className="truncate cursor-pointer select-none hover:pi-accent-text"
                         >
-                          {cat.label}
+                          {cat.id === "normal" ? "Normal RBCs" : cat.label}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => onOnlyFilter(cat.id)}
-                          className="opacity-55 group-hover:opacity-100 px-2 py-0.5 rounded-full bg-white/[0.06] hover:bg-cyan-500 text-[10px] text-zinc-300 hover:text-white transition"
+                          className="opacity-55 group-hover:opacity-100 px-2 py-0.5 rounded-full pi-elevated hover:bg-[var(--accent)] hover:text-white text-[10px] pi-text-sub transition"
                           title={`Show ONLY ${cat.label}`}
                         >
                           Only
                         </button>
-                        <span className="font-mono text-[11px] font-semibold text-zinc-100 min-w-[26px] text-right">
+                        <span className="font-mono text-[11px] font-semibold pi-text min-w-[26px] text-right">
                           {counts[cat.id] ?? 0}
                         </span>
                       </div>
@@ -421,13 +481,91 @@ export const ColorFilterPanel: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Instant Morphometry Calibration (No Re-Segmentation!) */}
+      <div className="border-t pi-border pt-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-wider pi-text-muted flex items-center gap-1.5">
+            <SlidersHorizontal className="w-3.5 h-3.5 pi-accent-text" />
+            Morphometry Tuning
+          </span>
+          <span className="text-[10px] font-mono pi-text-muted">±{Math.round(sizeTolerance * 100)}% size</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-full pi-elevated text-[10px]">
+          {(
+            [
+              ["strict", "Strict"],
+              ["balanced", "Balanced"],
+              ["sensitive", "Sensitive"],
+            ] as [SensitivityMode, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => onSensitivityChange(id)}
+              className={`py-1 rounded-full font-medium transition-all ${
+                sensitivity === id ? "pi-pill-active font-semibold" : "pi-text-muted hover:pi-text"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] pi-text-sub">
+          <span>Normal Size Band</span>
+          <div className="flex gap-0.5 p-0.5 rounded-full pi-elevated">
+            {[
+              [0.14, "±14%"],
+              [0.18, "±18%"],
+              [0.24, "±24%"],
+            ].map(([val, lbl]) => (
+              <button
+                key={String(lbl)}
+                onClick={() => onSizeToleranceChange(Number(val))}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-mono transition-all ${
+                  Math.abs(sizeTolerance - Number(val)) < 0.005
+                    ? "pi-pill-soft font-semibold"
+                    : "pi-text-muted hover:pi-text"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          disabled={!hasActiveFieldCells || reclassifying}
+          onClick={onReclassify}
+          className="w-full py-1.5 px-3 rounded-full pi-elevated hover:bg-[var(--surface-hover)] disabled:opacity-40 text-[11px] font-semibold pi-accent-text flex items-center justify-center gap-1.5 transition"
+          title="Instantly re-classify existing RBCs with these thresholds (<100 ms, preserves your verified cells)"
+        >
+          <RefreshCw className={`w-3 h-3 ${reclassifying ? "animate-spin" : ""}`} />
+          {reclassifying ? "Re-classifying..." : "Apply Tuning Instantly"}
+        </button>
+      </div>
+
       {/* Local RTX GPU Fine-Tuning + Reset */}
-      <div className="border-t border-white/[0.06] pt-3.5 space-y-2">
+      <div className="border-t pi-border pt-3.5 space-y-2">
+        {mlStats && (
+          <div className="flex items-center justify-between text-[10px] px-2.5 py-1.5 rounded-xl pi-elevated">
+            <span className="pi-text-muted">
+              Verified crops: <strong className="pi-text font-mono">{mlStats.total_verified}</strong>
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full font-semibold ${
+                mlStats.cnn_active ? "bg-emerald-500/15 text-emerald-500" : "pi-pill-soft"
+              }`}
+            >
+              {mlStats.cnn_active ? "CNN Active" : "Physics Mode"}
+            </span>
+          </div>
+        )}
         <div className="flex gap-1.5">
           <button
             disabled={finetuning}
             onClick={onFinetune}
-            className="flex-1 py-2 px-3 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 hover:from-violet-400 hover:to-cyan-400 disabled:opacity-50 text-xs font-semibold text-white shadow-lg shadow-violet-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-95"
+            className="flex-1 py-2 px-3 rounded-full pi-accent-grad disabled:opacity-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-95"
           >
             <Sparkles className="w-3.5 h-3.5" />
             {finetuning ? "Training..." : "Fine-Tune AI"}
@@ -435,14 +573,14 @@ export const ColorFilterPanel: React.FC<Props> = ({
           <button
             disabled={finetuning}
             onClick={onResetModel}
-            className="py-2 px-3 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 hover:text-white flex items-center gap-1 transition"
+            className="py-2 px-3 rounded-full pi-elevated hover:bg-[var(--surface-hover)] text-xs pi-text-sub hover:pi-text flex items-center gap-1 transition"
             title="Reset local fine-tuned CNN back to clean brightfield physics"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset
           </button>
         </div>
-        <p className="text-[10px] text-zinc-500 leading-relaxed">
+        <p className="text-[10px] pi-text-muted leading-relaxed">
           Verify balanced examples across classes before clicking Fine-Tune AI, or Reset anytime to return to pure brightfield physics.
         </p>
       </div>

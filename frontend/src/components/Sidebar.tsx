@@ -89,8 +89,8 @@ export const Sidebar: React.FC<Props> = ({
     <aside className="w-full hero-surface rounded-2xl flex flex-col h-full overflow-hidden">
       {/* Replicates */}
       <div className="p-3.5 border-b border-white/[0.06]">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">
-          <Layers className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider pi-text-muted mb-2.5">
+          <Layers className="w-3.5 h-3.5 pi-accent-text" />
           Replicates
         </div>
         <form onSubmit={handleCreate} className="flex gap-1.5 mb-2.5">
@@ -98,11 +98,11 @@ export const Sidebar: React.FC<Props> = ({
             value={newRepName}
             onChange={(e) => setNewRepName(e.target.value)}
             placeholder={`REPLICATE ${replicates.length + 1}`}
-            className="flex-1 bg-white/[0.04] border border-white/[0.08] rounded-full px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400/60 transition"
+            className="flex-1 pi-elevated rounded-full px-3 py-1.5 text-xs pi-text placeholder:opacity-50 focus:outline-none focus:border-[var(--accent)] transition"
           />
           <button
             type="submit"
-            className="w-7 h-7 bg-cyan-500 hover:bg-cyan-400 rounded-full text-xs font-medium text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20 transition-all active:scale-95"
+            className="w-7 h-7 pi-accent-grad rounded-full text-xs font-medium flex items-center justify-center shrink-0 transition-all active:scale-95"
             title="Create Replicate"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -119,8 +119,8 @@ export const Sidebar: React.FC<Props> = ({
               }}
               className={`group flex items-center justify-between gap-1 px-3 py-1.5 rounded-xl text-xs cursor-pointer transition-all ${
                 activeReplicate?.id === r.id
-                  ? "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40 font-semibold"
-                  : "hover:bg-white/[0.05] text-zinc-300"
+                  ? "pi-pill-soft font-semibold"
+                  : "hover:bg-[var(--surface-hover)] pi-text-sub"
               }`}
             >
               {editingRepId === r.id ? (
@@ -303,7 +303,7 @@ export const Sidebar: React.FC<Props> = ({
           <button
             disabled={!fields.length || analyzing}
             onClick={onAnalyzeAll}
-            className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-full bg-indigo-500 hover:bg-indigo-400 disabled:opacity-40 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition-all active:scale-95"
+            className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-full pi-accent-grad disabled:opacity-40 text-xs font-semibold transition-all active:scale-95"
           >
             <Zap className="w-3 h-3" />
             All Fields
@@ -313,16 +313,19 @@ export const Sidebar: React.FC<Props> = ({
         <button
           disabled={!activeReplicate || fields.length === 0 || scanningDuplicates}
           onClick={onScanDuplicates}
-          className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-white/[0.04] hover:bg-amber-500/15 disabled:opacity-40 text-[11px] font-medium text-amber-200 border border-white/[0.08] hover:border-amber-400/40 transition"
+          className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full pi-elevated hover:bg-amber-500/15 disabled:opacity-40 text-[11px] font-medium text-amber-500 hover:border-amber-400/40 transition"
           title="Scan for exact duplicates, near-duplicates, or repositioned/overlapping captures of the same microscope spot"
         >
-          <ScanSearch className="w-3.5 h-3.5 text-amber-400" />
+          <ScanSearch className="w-3.5 h-3.5 text-amber-500" />
           {scanningDuplicates ? "Scanning Specimens..." : "Check Duplicates / Overlaps"}
         </button>
 
         {batchProgress && (
-          <div className="text-[11px] text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 rounded-xl px-3 py-1.5 animate-pulse">
-            {batchProgress}
+          <div className="pi-animate-in space-y-1.5 rounded-xl pi-pill-soft px-3 py-2">
+            <div className="text-[11px] font-medium truncate">{batchProgress}</div>
+            <div className="h-1.5 w-full rounded-full overflow-hidden bg-black/20">
+              <div className="h-full w-full pi-progress-shimmer rounded-full" />
+            </div>
           </div>
         )}
       </div>
@@ -345,10 +348,10 @@ export const Sidebar: React.FC<Props> = ({
               setEditingFieldId(f.id);
               setEditingFieldText(f.name);
             }}
-            className={`group flex items-center justify-between gap-1 px-3 py-2 rounded-xl cursor-pointer transition-all ${
+            className={`group flex items-center justify-between gap-1 px-3 py-2 rounded-xl cursor-pointer transition-all pi-animate-in ${
               activeFieldId === f.id
-                ? "bg-white/[0.09] ring-1 ring-cyan-400/50 text-white shadow-sm"
-                : "bg-white/[0.02] hover:bg-white/[0.06] text-zinc-300"
+                ? "pi-pill-soft shadow-sm"
+                : "pi-elevated hover:bg-[var(--surface-hover)] pi-text-sub"
             }`}
           >
             <div className="min-w-0 flex-1">

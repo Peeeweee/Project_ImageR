@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Cpu, Download, PanelBottom, PanelLeft, PanelRight } from "lucide-react";
+import { AlertTriangle, Cpu, Download, Monitor, PanelBottom, PanelLeft, PanelRight, Undo2 } from "lucide-react";
 import { api, type DuplicateMatch } from "./api";
 import { detectBrowserGpuSupport, runBrowserRbcDetector } from "./ml/browserDetector";
 import { CanvasViewer } from "./components/CanvasViewer";
@@ -15,22 +15,26 @@ import type {
   FieldItem,
   FilterMode,
   GridROI,
+  MLTrainingStats,
   OverlayStyle,
   Replicate,
+  SensitivityMode,
+  ThemeMode,
+  VerifiedFilter,
 } from "./types";
 
 const DEFAULT_CATEGORIES: CategoryMeta[] = [
   { id: "normal", label: "Red Blood Cells", group: "baseline", group_label: "Baseline", default_color: "#ffffff" },
-  { id: "abnormal_cells", label: "Abnormal Cells", group: "baseline", group_label: "Baseline", default_color: "#a855f7" },
-  { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
-  { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
-  { id: "pencil_shape", label: "Pencil Shape", group: "cell_shape", group_label: "Cell Shape", default_color: "#dc2626" },
+  { id: "abnormal_cells", label: "Abnormal Cells", group: "baseline", group_label: "Baseline", default_color: "#ec4899" },
+  { id: "target_cell", label: "Target Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#ef4444" },
+  { id: "teardrop_cell", label: "Teardrop Cell", group: "cell_shape", group_label: "Cell Shape", default_color: "#f97316" },
+  { id: "pencil_shape", label: "Pencil Shape", group: "cell_shape", group_label: "Cell Shape", default_color: "#f43f5e" },
   { id: "smaller_than_normal", label: "Smaller than Normal", group: "size_variation", group_label: "Size Variation", default_color: "#facc15" },
-  { id: "size_normal", label: "Normal (Size)", group: "size_variation", group_label: "Size Variation", default_color: "#facc15" },
-  { id: "larger_than_normal", label: "Larger than normal", group: "size_variation", group_label: "Size Variation", default_color: "#facc15" },
-  { id: "broken", label: "Broken", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#2563eb" },
-  { id: "spikey", label: "Spikey", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#2563eb" },
-  { id: "damaged", label: "Damaged", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#2563eb" },
+  { id: "size_normal", label: "Normal (Size)", group: "size_variation", group_label: "Size Variation", default_color: "#4ade80" },
+  { id: "larger_than_normal", label: "Larger than normal", group: "size_variation", group_label: "Size Variation", default_color: "#fb923c" },
+  { id: "broken", label: "Broken", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#3b82f6" },
+  { id: "spikey", label: "Spikey", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#06b6d4" },
+  { id: "damaged", label: "Damaged", group: "membrane_condition", group_label: "Membrane Condition", default_color: "#8b5cf6" },
 ];
 
 const GROUP_COLORS_MAP: Record<string, string> = {
@@ -40,12 +44,15 @@ const GROUP_COLORS_MAP: Record<string, string> = {
   membrane_condition: "#2563eb",
 };
 
-const INITIAL_COLORS: Record<string, string> = Object.fromEntries(
+const INDIVIDUAL_COLORS: Record<string, string> = Object.fromEntries(
   DEFAULT_CATEGORIES.map((c) => [c.id, c.default_color])
 );
 
+const INITIAL_COLORS: Record<string, string> = { ...INDIVIDUAL_COLORS };
+
 const STORAGE_KEYS = {
-  colors: "project_imager_colors_v4",
+  theme: "project_imager_theme_v1",
+  colors: "project_imager_colors_v5",
   colorMode: "project_imager_color_mode_v1",
   overlayStyle: "project_imager_overlay_style_v1",
   markerScale: "project_imager_marker_scale_v1",
@@ -54,6 +61,8 @@ const STORAGE_KEYS = {
   showScaleBar: "project_imager_show_scale_bar_v1",
   scaleBarUm: "project_imager_scale_bar_um_v1",
   scaleBarColor: "project_imager_scale_bar_color_v1",
+  sensitivity: "project_imager_sensitivity_v1",
+  sizeTolerance: "project_imager_size_tol_v1",
 } as const;
 
 function loadStoredJson<T>(key: string, fallback: T): T {
@@ -67,9 +76,12 @@ function loadStoredJson<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    loadStoredJson<ThemeMode>(STORAGE_KEYS.theme, "noir-pink")
+  );
   const [gpuLabel, setGpuLabel] = useState("Backend starting...");
   const [categories, setCategories] = useState<CategoryMeta[]>(DEFAULT_CATEGORIES);
-  const [defaultColors, setDefaultColors] = useState<Record<string, string>>(INITIAL_COLORS);
+  const [, setDefaultColors] = useState<Record<string, string>>(INITIAL_COLORS);
   const [colors, setColors] = useState<Record<string, string>>(() => ({
     ...INITIAL_COLORS,
     ...loadStoredJson<Record<string, string>>(STORAGE_KEYS.colors, {}),
@@ -86,6 +98,15 @@ export default function App() {
 
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [filterMode, setFilterMode] = useState<FilterMode>("any");
+  const [verifiedFilter, setVerifiedFilter] = useState<VerifiedFilter>("all");
+  const [sensitivity, setSensitivity] = useState<SensitivityMode>(() =>
+    loadStoredJson<SensitivityMode>(STORAGE_KEYS.sensitivity, "balanced")
+  );
+  const [sizeTolerance, setSizeTolerance] = useState<number>(() =>
+    loadStoredJson<number>(STORAGE_KEYS.sizeTolerance, 0.18)
+  );
+  const [reclassifying, setReclassifying] = useState(false);
+  const [mlStats, setMlStats] = useState<MLTrainingStats | null>(null);
   const [overlayStyle, setOverlayStyle] = useState<OverlayStyle>(() =>
     loadStoredJson<OverlayStyle>(STORAGE_KEYS.overlayStyle, "imagej_dot")
   );
@@ -197,6 +218,38 @@ export default function App() {
     } catch {}
   }, [overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor]);
 
+  // Apply 3-mode theme (Noir Pink / Blossom Light / System Default) to <html>
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(theme));
+    } catch {}
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      if (theme === "system") {
+        document.documentElement.dataset.theme = mq.matches ? "system-dark" : "system-light";
+      } else {
+        document.documentElement.dataset.theme = theme;
+      }
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.sensitivity, JSON.stringify(sensitivity));
+      window.localStorage.setItem(STORAGE_KEYS.sizeTolerance, JSON.stringify(sizeTolerance));
+    } catch {}
+  }, [sensitivity, sizeTolerance]);
+
+  const refreshMlStats = async () => {
+    try {
+      const s = await api.mlStats();
+      setMlStats(s);
+    } catch {}
+  };
+
   useEffect(() => {
     if (initRan.current) return;
     initRan.current = true;
@@ -210,9 +263,10 @@ export default function App() {
           setUseBrowserGpu(true);
         }
         setCategories(h.categories);
-        setDefaultColors(h.default_colors);
-        // Merge backend defaults with any user-saved custom colors (never overwrite saved colors!)
-        setColors((prev) => ({ ...h.default_colors, ...prev }));
+        setDefaultColors(INDIVIDUAL_COLORS);
+        // Keep distinct individual colors unless user saved custom overrides
+        setColors((prev) => ({ ...INDIVIDUAL_COLORS, ...prev }));
+        refreshMlStats();
 
         const { replicates: reps } = await api.listReplicates();
         if (reps.length === 0) {
@@ -272,18 +326,18 @@ export default function App() {
     return val > 0.2 && val < 50 ? val : 2.8;
   })();
   const inRoiCells = cells.filter((c) => c.in_roi);
-  const matchingInRoiCells =
-    activeFilters.length === 0
-      ? inRoiCells
-      : inRoiCells.filter((c) => {
-          const s = new Set(c.labels);
-          if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
-            s.add("abnormal_cells");
-          }
-          return filterMode === "all"
-            ? activeFilters.every((f) => s.has(f))
-            : activeFilters.some((f) => s.has(f));
-        });
+  const matchingInRoiCells = inRoiCells.filter((c) => {
+    if (verifiedFilter === "verified" && !c.is_verified) return false;
+    if (verifiedFilter === "unverified" && c.is_verified) return false;
+    if (activeFilters.length === 0) return true;
+    const s = new Set(c.labels);
+    if (c.labels.some((l) => l !== "normal" && l !== "size_normal")) {
+      s.add("abnormal_cells");
+    }
+    return filterMode === "all"
+      ? activeFilters.every((f) => s.has(f))
+      : activeFilters.some((f) => s.has(f));
+  });
   const visibleCount = matchingInRoiCells.length;
 
   const pushUndoSnapshot = (fieldId: number, snapshot: CellItem[]) => {
@@ -551,6 +605,8 @@ export default function App() {
   };
 
   const analyzeOneField = async (targetField: FieldItem) => {
+    const small_threshold = Number((1 - sizeTolerance).toFixed(2));
+    const large_threshold = Number((1 + sizeTolerance).toFixed(2));
     if (useBrowserGpu) {
       try {
         const det = await runBrowserRbcDetector(api.fieldImageUrl(targetField.id), targetField.fov);
@@ -558,12 +614,45 @@ export default function App() {
           use_cellpose: false,
           browser_detections: det.detections,
           browser_provider: det.provider,
+          small_threshold,
+          large_threshold,
+          sensitivity,
         });
       } catch {
         // Gracefully fall back to server ONNX / Cellpose if browser GPU fails
       }
     }
-    return await api.analyzeField(targetField.id, { use_cellpose: useCellpose });
+    return await api.analyzeField(targetField.id, {
+      use_cellpose: useCellpose,
+      small_threshold,
+      large_threshold,
+      sensitivity,
+    });
+  };
+
+  const handleReclassify = async () => {
+    if (!activeField || cells.length === 0) return;
+    pushUndoSnapshot(activeField.id, cells);
+    setReclassifying(true);
+    try {
+      const small_threshold = Number((1 - sizeTolerance).toFixed(2));
+      const large_threshold = Number((1 + sizeTolerance).toFixed(2));
+      const res = await api.reclassifyField(activeField.id, {
+        small_threshold,
+        large_threshold,
+        sensitivity,
+        preserve_verified: true,
+      });
+      setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+      setCells(res.cells);
+      notify(
+        `Re-classified (${sensitivity}, ±${Math.round(sizeTolerance * 100)}%) in ${res.field.analysis_time_ms} ms`
+      );
+    } catch (e) {
+      notify(`Re-classify error: ${String(e)}`);
+    } finally {
+      setReclassifying(false);
+    }
   };
 
   const handleAnalyzeCurrent = async () => {
@@ -611,6 +700,7 @@ export default function App() {
       setCells((prev) => prev.map((c) => (c.id === cellId ? res.cell : c)));
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setInspectCell(null);
+      refreshMlStats();
       notify(`Saved marker #${res.cell.cell_index}`);
     } catch (e) {
       setInspectCell(null);
@@ -656,6 +746,7 @@ export default function App() {
     try {
       const res = await api.finetuneModel();
       if (res.status === "trained") {
+        refreshMlStats();
         notify(`Model fine-tuned on ${res.sample_count} cells (${res.device}, loss ${res.final_loss})`);
       } else {
         notify(res.message || "Need more verified cells");
@@ -670,6 +761,7 @@ export default function App() {
   const handleResetModel = async () => {
     try {
       const res = await api.resetModel();
+      refreshMlStats();
       notify(res.message);
     } catch (e) {
       notify(`Reset error: ${String(e)}`);
@@ -697,23 +789,23 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col p-2.5 gap-2.5 text-zinc-100 overflow-hidden">
-      {/* Floating HeroUI Glass Header */}
-      <header className="h-12 px-4 hero-surface rounded-2xl flex items-center justify-between shrink-0">
+    <div className="h-screen w-screen flex flex-col p-2.5 gap-2.5 pi-text overflow-hidden">
+      {/* Floating GitHub-Inspired Glass Header */}
+      <header className="h-12 px-4 hero-surface rounded-2xl flex items-center justify-between shrink-0 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/favicon.svg"
             alt="Project Imager"
-            className="w-7 h-7 rounded-xl shadow-md shadow-cyan-500/15 shrink-0"
+            className="w-7 h-7 rounded-xl shadow-md shrink-0"
           />
-          <span className="font-bold text-sm tracking-tight text-white">Project Imager</span>
+          <span className="font-bold text-sm tracking-tight pi-text">Project Imager</span>
           {activeReplicate && (
-            <div className="hidden md:flex items-center gap-1.5 text-xs text-zinc-400 bg-white/[0.04] px-2.5 py-1 rounded-full border border-white/[0.06]">
-              <span className="text-zinc-200 font-medium truncate max-w-[160px]">{activeReplicate.name}</span>
+            <div className="hidden md:flex items-center gap-1.5 text-xs pi-text-muted pi-elevated px-2.5 py-1 rounded-full">
+              <span className="pi-text font-medium truncate max-w-[160px]">{activeReplicate.name}</span>
               {activeField && (
                 <>
-                  <span className="text-zinc-600">/</span>
-                  <span className="text-cyan-300 font-medium">{activeField.name}</span>
+                  <span className="pi-text-muted">/</span>
+                  <span className="pi-accent-text font-semibold">{activeField.name}</span>
                 </>
               )}
             </div>
@@ -721,39 +813,79 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* 5-Mode Theme Switcher: Black Pink | White Pink | Black | White | System */}
+          <div
+            className="flex items-center gap-0.5 pi-elevated p-0.5 rounded-full"
+            title="Switch visual theme: Black Pink, White Pink, Black & White, White & Black, or System Default"
+          >
+            {(
+              [
+                { id: "noir-pink", label: "Black Pink", bg: "#09090d", fg: "#ec4899" },
+                { id: "blossom-light", label: "White Pink", bg: "#ffffff", fg: "#db2777" },
+                { id: "mono-dark", label: "Black", bg: "#09090b", fg: "#ffffff" },
+                { id: "mono-light", label: "White", bg: "#ffffff", fg: "#18181b" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTheme(t.id)}
+                className={`px-2 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all ${
+                  theme === t.id ? "pi-pill-active" : "pi-text-muted hover:pi-text"
+                }`}
+                title={t.label}
+              >
+                <span
+                  className="w-3 h-3 rounded-full shrink-0 ring-1 ring-black/25"
+                  style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.fg} 50%)` }}
+                />
+                <span className="hidden xl:inline">{t.label}</span>
+              </button>
+            ))}
+            <button
+              onClick={() => setTheme("system")}
+              className={`px-2 py-1 rounded-full text-[11px] font-medium flex items-center gap-1 transition-all ${
+                theme === "system" ? "pi-pill-active" : "pi-text-muted hover:pi-text"
+              }`}
+              title="System Default"
+            >
+              <Monitor className="w-3 h-3" />
+              <span className="hidden xl:inline">System</span>
+            </button>
+          </div>
+
           {/* Segmented Pill Panel Toggles */}
-          <div className="flex items-center gap-0.5 bg-white/[0.04] p-1 rounded-full border border-white/[0.07]">
+          <div className="flex items-center gap-0.5 pi-elevated p-0.5 rounded-full">
             <button
               onClick={() => setShowLeft((v) => !v)}
-              className={`p-1.5 rounded-full transition-all ${showLeft ? "bg-cyan-500/25 text-cyan-300 shadow-sm" : "text-zinc-500 hover:text-zinc-200"}`}
+              className={`p-1.5 rounded-full transition-all ${showLeft ? "pi-pill-soft" : "pi-text-muted hover:pi-text"}`}
               title="Toggle Left Replicates & Fields Panel"
             >
               <PanelLeft className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setShowBottom((v) => !v)}
-              className={`p-1.5 rounded-full transition-all ${showBottom ? "bg-cyan-500/25 text-cyan-300 shadow-sm" : "text-zinc-500 hover:text-zinc-200"}`}
+              className={`p-1.5 rounded-full transition-all ${showBottom ? "pi-pill-soft" : "pi-text-muted hover:pi-text"}`}
               title="Toggle Bottom Replicate Summary Table"
             >
               <PanelBottom className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setShowRight((v) => !v)}
-              className={`p-1.5 rounded-full transition-all ${showRight ? "bg-cyan-500/25 text-cyan-300 shadow-sm" : "text-zinc-500 hover:text-zinc-200"}`}
+              className={`p-1.5 rounded-full transition-all ${showRight ? "pi-pill-soft" : "pi-text-muted hover:pi-text"}`}
               title="Toggle Right Filter & Color Studio Panel"
             >
               <PanelRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="hidden sm:flex text-[11px] px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-cyan-200 items-center gap-1.5 font-medium">
+          <span className="hidden xl:flex text-[11px] px-3 py-1.5 rounded-full pi-elevated pi-accent-text items-center gap-1.5 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <Cpu className="w-3 h-3 text-cyan-400" />
+            <Cpu className="w-3 h-3 pi-accent-text" />
             {gpuLabel}
           </span>
           <button
             disabled={replicates.length === 0}
             onClick={() => setShowExport(true)}
-            className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 disabled:opacity-40 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 transition-all active:scale-95"
+            className="px-3.5 py-1.5 rounded-full pi-accent-grad disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />
             Export
@@ -812,6 +944,7 @@ export default function App() {
             colors={colors}
             activeFilters={activeFilters}
             filterMode={filterMode}
+            verifiedFilter={verifiedFilter}
             overlayStyle={overlayStyle}
             markerScale={markerScale}
             showLabels={showLabels}
@@ -819,6 +952,7 @@ export default function App() {
             showScaleBar={showScaleBar}
             scaleBarUm={scaleBarUm}
             scaleBarColor={scaleBarColor}
+            pxPerUm={pxPerUm}
             tool={tool}
             addMarkerLabels={addMarkerLabels}
             onToolChange={setTool}
@@ -852,6 +986,9 @@ export default function App() {
                   activeFieldId={activeFieldId}
                   activeFilters={activeFilters}
                   onSelectField={loadField}
+                  onToggleFilter={(id) =>
+                    setActiveFilters((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+                  }
                 />
               </div>
             </>
@@ -880,6 +1017,7 @@ export default function App() {
                 colors={colors}
                 activeFilters={activeFilters}
                 filterMode={filterMode}
+                verifiedFilter={verifiedFilter}
                 overlayStyle={overlayStyle}
                 markerScale={markerScale}
                 showLabels={showLabels}
@@ -894,6 +1032,11 @@ export default function App() {
                 totalCount={inRoiCells.length}
                 colorMode={colorMode}
                 finetuning={finetuning}
+                reclassifying={reclassifying}
+                sensitivity={sensitivity}
+                sizeTolerance={sizeTolerance}
+                mlStats={mlStats}
+                hasActiveFieldCells={cells.length > 0}
                 onColorModeChange={(mode) => {
                   setColorMode(mode);
                   if (mode === "group") {
@@ -902,9 +1045,15 @@ export default function App() {
                       for (const grp of ["cell_shape", "size_variation", "membrane_condition"]) {
                         const members = categories.filter((c) => c.group === grp);
                         if (!members.length) continue;
-                        const grpColor = prev[members[0].id] || GROUP_COLORS_MAP[grp] || members[0].default_color;
+                        const grpColor = GROUP_COLORS_MAP[grp] || members[0].default_color;
                         for (const m of members) next[m.id] = grpColor;
                       }
+                      persistColors(next);
+                      return next;
+                    });
+                  } else {
+                    setColors(() => {
+                      const next = { ...INDIVIDUAL_COLORS };
                       persistColors(next);
                       return next;
                     });
@@ -946,12 +1095,13 @@ export default function App() {
                     window.localStorage.removeItem(STORAGE_KEYS.colors);
                   } catch {}
                   setColorMode("individual");
-                  setColors(defaultColors);
+                  setColors({ ...INDIVIDUAL_COLORS });
                 }}
                 onToggleFilter={(id) =>
                   setActiveFilters((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
                 }
                 onOnlyFilter={(id) => setActiveFilters([id])}
+                onNormalOnly={() => setActiveFilters(["normal"])}
                 onAbnormalOnly={() =>
                   setActiveFilters([
                     "target_cell",
@@ -964,8 +1114,12 @@ export default function App() {
                     "damaged",
                   ])
                 }
-                onClearFilters={() => setActiveFilters([])}
+                onClearFilters={() => {
+                  setActiveFilters([]);
+                  setVerifiedFilter("all");
+                }}
                 onFilterModeChange={setFilterMode}
+                onVerifiedFilterChange={setVerifiedFilter}
                 onOverlayStyleChange={setOverlayStyle}
                 onMarkerScaleChange={setMarkerScale}
                 onShowLabelsChange={setShowLabels}
@@ -975,6 +1129,9 @@ export default function App() {
                 onToggleAddMarkerLabel={(id) =>
                   setAddMarkerLabels((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
                 }
+                onSensitivityChange={setSensitivity}
+                onSizeToleranceChange={setSizeTolerance}
+                onReclassify={handleReclassify}
                 onFinetune={handleFinetune}
                 onResetModel={handleResetModel}
                 canUndo={Boolean(activeField && (undoStack[activeField.id]?.length || 0) > 0)}
@@ -986,17 +1143,28 @@ export default function App() {
         )}
       </div>
 
-      {inspectCell && (
-        <CellInspectModal
-          cell={inspectCell}
-          categories={categories}
-          colors={colors}
-          pxPerUm={pxPerUm}
-          onClose={() => setInspectCell(null)}
-          onSave={handleSaveCell}
-          onDelete={handleDeleteCell}
-        />
-      )}
+      {inspectCell && activeField && (() => {
+        const navList = matchingInRoiCells.length > 0 ? matchingInRoiCells : inRoiCells;
+        const curIdx = navList.findIndex((c) => c.id === inspectCell.id);
+        return (
+          <CellInspectModal
+            cell={inspectCell}
+            fieldId={activeField.id}
+            categories={categories}
+            colors={colors}
+            pxPerUm={pxPerUm}
+            onClose={() => setInspectCell(null)}
+            onSave={handleSaveCell}
+            onDelete={handleDeleteCell}
+            hasPrev={curIdx > 0}
+            hasNext={curIdx >= 0 && curIdx < navList.length - 1}
+            onNavigate={(dir) => {
+              const nxt = navList[curIdx + dir];
+              if (nxt) setInspectCell(nxt);
+            }}
+          />
+        );
+      })()}
 
       {showExport && activeReplicate && (
         <ExportModal
@@ -1185,8 +1353,17 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 hero-surface hero-modal border-cyan-400/30 text-cyan-100 text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl">
-          {toast}
+        <div className="fixed bottom-5 right-5 z-50 hero-surface hero-modal pi-pill-soft text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5">
+          <span>{toast}</span>
+          {activeField && (undoStack[activeField.id]?.length || 0) > 0 && toast.toLowerCase().includes("undo") && (
+            <button
+              onClick={handleUndoCells}
+              className="px-2.5 py-0.5 rounded-full pi-pill-active text-[11px] font-semibold flex items-center gap-1 transition"
+            >
+              <Undo2 className="w-3 h-3" />
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>

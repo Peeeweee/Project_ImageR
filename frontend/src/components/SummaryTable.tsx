@@ -8,6 +8,7 @@ interface Props {
   activeFieldId: number | null;
   activeFilters: string[];
   onSelectField: (id: number) => void;
+  onToggleFilter?: (id: string) => void;
 }
 
 export const SummaryTable: React.FC<Props> = ({
@@ -17,6 +18,7 @@ export const SummaryTable: React.FC<Props> = ({
   activeFieldId,
   activeFilters,
   onSelectField,
+  onToggleFilter,
 }) => {
   if (!replicate) return null;
 
@@ -43,6 +45,8 @@ export const SummaryTable: React.FC<Props> = ({
     }
   }
   const grandUniqueAbnormal = Math.max(0, grandTotal - grandNormal);
+  const normalPct = grandTotal > 0 ? ((grandNormal / grandTotal) * 100).toFixed(1) : "0.0";
+  const abnormalPct = grandTotal > 0 ? ((grandUniqueAbnormal / grandTotal) * 100).toFixed(1) : "0.0";
 
   return (
     <div className="h-full w-full hero-surface rounded-2xl overflow-hidden flex flex-col">
@@ -52,49 +56,107 @@ export const SummaryTable: React.FC<Props> = ({
             <tr>
               <th
                 colSpan={1 + ordered.length + 1}
-                className="bg-slate-800/95 text-slate-100 font-bold py-1.5 border-b border-slate-700 tracking-wide"
+                style={{ backgroundColor: "var(--table-head-bg)", borderColor: "var(--table-border)" }}
+                className="pi-text font-bold py-1.5 border-b tracking-wide"
               >
-                {replicate.name.toUpperCase()} {activeFilters.length > 0 && "(FILTERED VIEW)"}
+                <span className="inline-flex items-center gap-2">
+                  <span>{replicate.name.toUpperCase()}</span>
+                  {activeFilters.length > 0 && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full pi-pill-soft">
+                      FILTERED VIEW
+                    </span>
+                  )}
+                </span>
               </th>
             </tr>
             <tr>
-              <th rowSpan={2} className="bg-slate-900 text-slate-200 px-2 py-1 border border-slate-700">
+              <th
+                rowSpan={2}
+                style={{ backgroundColor: "var(--table-head-bg)", borderColor: "var(--table-border)" }}
+                className="pi-text px-2 py-1 border"
+              >
                 Center {replicate.grid_rows}×{replicate.grid_cols} Field
               </th>
-              {baseCats.map((c) => (
-                <th key={c.id} rowSpan={2} className="bg-slate-800 text-slate-100 px-2 py-1 border border-slate-700">
-                  {c.label}
-                </th>
-              ))}
+              {baseCats.map((c) => {
+                const isActive = activeFilters.includes(c.id);
+                return (
+                  <th
+                    key={c.id}
+                    rowSpan={2}
+                    onClick={() => onToggleFilter?.(c.id)}
+                    style={{
+                      backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
+                      borderColor: "var(--table-border)",
+                    }}
+                    className={`pi-text px-2 py-1 border transition ${
+                      onToggleFilter ? "cursor-pointer hover:opacity-80" : ""
+                    }`}
+                    title={
+                      c.id === "normal"
+                        ? "Normal RBCs (click to filter canvas)"
+                        : "Abnormal RBCs with ≥1 trait (click to filter canvas)"
+                    }
+                  >
+                    {c.id === "normal" ? "Normal RBCs" : c.label}
+                  </th>
+                );
+              })}
               {shapeCats.length > 0 && (
-                <th colSpan={shapeCats.length} className="bg-red-600 text-white font-bold px-2 py-1 border border-slate-700">
+                <th
+                  colSpan={shapeCats.length}
+                  style={{ borderColor: "var(--table-border)" }}
+                  className="bg-rose-600 text-white font-bold px-2 py-1 border"
+                >
                   Cell Shape
                 </th>
               )}
               {sizeCats.length > 0 && (
-                <th colSpan={sizeCats.length} className="bg-yellow-400 text-slate-950 font-bold px-2 py-1 border border-slate-700">
+                <th
+                  colSpan={sizeCats.length}
+                  style={{ borderColor: "var(--table-border)" }}
+                  className="bg-amber-400 text-slate-950 font-bold px-2 py-1 border"
+                >
                   Size Variation
                 </th>
               )}
               {memCats.length > 0 && (
-                <th colSpan={memCats.length} className="bg-blue-800 text-white font-bold px-2 py-1 border border-slate-700">
+                <th
+                  colSpan={memCats.length}
+                  style={{ borderColor: "var(--table-border)" }}
+                  className="bg-blue-700 text-white font-bold px-2 py-1 border"
+                >
                   Membrane Condition
                 </th>
               )}
               <th
                 rowSpan={2}
-                className="bg-slate-800 text-emerald-300 font-bold px-2 py-1 border border-slate-700"
-                title="Counts each unique RBC once (Red Blood Cells + Abnormal Cells). Trait columns can overlap on the same cell."
+                style={{ backgroundColor: "var(--table-head-bg)", borderColor: "var(--table-border)" }}
+                className="text-emerald-500 font-bold px-2 py-1 border"
+                title="Counts each unique RBC once (Normal RBCs + Abnormal Cells). Trait columns can overlap on the same cell."
               >
                 Total RBCs in Field
               </th>
             </tr>
             <tr>
-              {[...shapeCats, ...sizeCats, ...memCats].map((c) => (
-                <th key={c.id} className="bg-slate-900 text-slate-300 font-medium px-2 py-1 border border-slate-700">
-                  {c.label}
-                </th>
-              ))}
+              {[...shapeCats, ...sizeCats, ...memCats].map((c) => {
+                const isActive = activeFilters.includes(c.id);
+                return (
+                  <th
+                    key={c.id}
+                    onClick={() => onToggleFilter?.(c.id)}
+                    style={{
+                      backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
+                      borderColor: "var(--table-border)",
+                    }}
+                    className={`pi-text-sub font-medium px-2 py-1 border transition ${
+                      onToggleFilter ? "cursor-pointer hover:opacity-80" : ""
+                    }`}
+                    title={`Click to filter canvas by ${c.label}`}
+                  >
+                    {c.label}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -102,23 +164,30 @@ export const SummaryTable: React.FC<Props> = ({
               const fNormal = f.counts?.["normal"] ?? 0;
               const fTotal = f.total_rbcs ?? 0;
               const fUniqueAbn = Math.max(0, fTotal - fNormal);
+              const isSelected = f.id === activeFieldId;
               return (
                 <tr
                   key={f.id}
                   onClick={() => onSelectField(f.id)}
+                  style={{
+                    backgroundColor: isSelected ? "var(--table-row-active)" : undefined,
+                  }}
                   className={`cursor-pointer transition ${
-                    f.id === activeFieldId ? "bg-cyan-950/60 text-white" : "hover:bg-slate-800/50 text-slate-300"
+                    isSelected ? "pi-text font-medium" : "pi-text-sub hover:bg-[var(--table-row-hover)]"
                   }`}
                 >
-                  <td className="border border-slate-800 py-1 px-2 font-medium text-left">{f.name}</td>
+                  <td style={{ borderColor: "var(--table-border)" }} className="border py-1 px-2 font-medium text-left">
+                    {f.name}
+                  </td>
                   {ordered.map((c) => (
-                    <td key={c.id} className="border border-slate-800 py-1 px-2 font-mono">
+                    <td key={c.id} style={{ borderColor: "var(--table-border)" }} className="border py-1 px-2 font-mono">
                       {f.counts?.[c.id] ?? 0}
                     </td>
                   ))}
                   <td
-                    className="border border-slate-800 py-1 px-2 font-mono font-bold text-emerald-400"
-                    title={`${fTotal} Total RBCs = ${fNormal} Red Blood Cells (Normal) + ${fUniqueAbn} Abnormal Cells`}
+                    style={{ borderColor: "var(--table-border)" }}
+                    className="border py-1 px-2 font-mono font-bold text-emerald-500"
+                    title={`${fTotal} Total RBCs = ${fNormal} Normal + ${fUniqueAbn} Abnormal`}
                   >
                     {fTotal}
                   </td>
@@ -126,16 +195,22 @@ export const SummaryTable: React.FC<Props> = ({
               );
             })}
             {fields.length > 0 && (
-              <tr className="bg-slate-800/90 font-bold text-white">
-                <td className="border border-slate-700 py-1.5 px-2 text-left">TOTAL</td>
+              <tr
+                style={{ backgroundColor: "var(--table-head-bg)" }}
+                className="font-bold pi-text"
+              >
+                <td style={{ borderColor: "var(--table-border)" }} className="border py-1.5 px-2 text-left">
+                  TOTAL
+                </td>
                 {ordered.map((c) => (
-                  <td key={c.id} className="border border-slate-700 py-1.5 px-2 font-mono">
+                  <td key={c.id} style={{ borderColor: "var(--table-border)" }} className="border py-1.5 px-2 font-mono">
                     {colTotals[c.id]}
                   </td>
                 ))}
                 <td
-                  className="border border-slate-700 py-1.5 px-2 font-mono text-emerald-300"
-                  title={`${grandTotal} Total RBCs = ${grandNormal} Red Blood Cells (Normal) + ${grandUniqueAbnormal} Abnormal Cells`}
+                  style={{ borderColor: "var(--table-border)" }}
+                  className="border py-1.5 px-2 font-mono text-emerald-500"
+                  title={`${grandTotal} Total RBCs = ${grandNormal} Normal + ${grandUniqueAbnormal} Abnormal`}
                 >
                   {grandTotal}
                 </td>
@@ -145,16 +220,21 @@ export const SummaryTable: React.FC<Props> = ({
         </table>
       </div>
       {fields.length > 0 && (
-        <div className="px-3 py-1.5 text-[11px] text-slate-400 bg-slate-950/60 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div
+          style={{ borderColor: "var(--table-border)", backgroundColor: "var(--surface-elevated)" }}
+          className="px-3 py-1.5 text-[11px] pi-text-muted border-t flex flex-wrap items-center justify-between gap-2 shrink-0"
+        >
           <span>
-            <strong className="text-slate-300">Multi-label note:</strong> One RBC can carry multiple traits (e.g., Target Cell + Spikey), so abnormal column sums do not equal{" "}
-            <span className="text-emerald-400 font-medium">Total RBCs in Field</span>.
+            <strong className="pi-text-sub">Multi-label note:</strong> Click any column header to filter canvas. One RBC can carry multiple traits.
           </span>
-          <span className="font-mono text-slate-300">
-            Unique breakdown:{" "}
-            <span className="text-emerald-400">{grandNormal}</span> Normal +{" "}
-            <span className="text-purple-300">{grandUniqueAbnormal}</span> Abnormal ={" "}
-            <span className="text-white font-semibold">{grandTotal}</span> Total RBCs
+          <span className="font-mono pi-text-sub flex items-center gap-2 flex-wrap">
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-semibold">
+              {grandNormal} Normal ({normalPct}%)
+            </span>
+            <span className="px-2 py-0.5 rounded-full pi-pill-soft font-semibold">
+              {grandUniqueAbnormal} Abnormal ({abnormalPct}%)
+            </span>
+            <span className="pi-text font-bold">= {grandTotal} Total</span>
           </span>
         </div>
       )}
