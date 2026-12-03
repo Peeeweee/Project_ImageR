@@ -89,15 +89,15 @@ export const ExportModal: React.FC<Props> = ({
         <div className="p-5 space-y-4">
           {/* Fields / Replicate Scope */}
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block mb-2">Fields to Export</label>
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
+            <label className="text-[11px] font-semibold uppercase tracking-wider pi-text-muted block mb-2">Fields to Export</label>
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl pi-elevated">
               <button
                 disabled={!activeFieldId}
                 onClick={() => setTargetScope("this_field")}
                 className={`py-2 px-2 rounded-xl text-xs font-medium truncate disabled:opacity-40 transition-all ${
                   targetScope === "this_field"
-                    ? "bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40 shadow-sm"
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
+                    ? "pi-pill-soft font-semibold shadow-sm"
+                    : "pi-text-muted hover:pi-text hover:bg-[var(--surface-hover)]"
                 }`}
                 title={activeFieldName ? `Export only ${activeFieldName}` : "Select a field first"}
               >
@@ -108,8 +108,8 @@ export const ExportModal: React.FC<Props> = ({
                 onClick={() => setTargetScope("all_fields")}
                 className={`py-2 px-2 rounded-xl text-xs font-medium truncate disabled:opacity-40 transition-all ${
                   targetScope === "all_fields"
-                    ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40 shadow-sm"
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
+                    ? "bg-emerald-500/20 text-emerald-500 ring-1 ring-emerald-400/40 font-semibold shadow-sm"
+                    : "pi-text-muted hover:pi-text hover:bg-[var(--surface-hover)]"
                 }`}
                 title={`Export all ${totalFields} fields in ${replicateName}`}
               >
@@ -119,8 +119,8 @@ export const ExportModal: React.FC<Props> = ({
                 onClick={() => setTargetScope("all_replicates")}
                 className={`py-2 px-2 rounded-xl text-xs font-medium truncate transition-all ${
                   targetScope === "all_replicates"
-                    ? "bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-400/40 shadow-sm"
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
+                    ? "pi-pill-soft font-semibold shadow-sm"
+                    : "pi-text-muted hover:pi-text hover:bg-[var(--surface-hover)]"
                 }`}
                 title="Export all fields across all replicates"
               >
@@ -131,13 +131,13 @@ export const ExportModal: React.FC<Props> = ({
 
           {/* Format */}
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block mb-2">Export Format</label>
+            <label className="text-[11px] font-semibold uppercase tracking-wider pi-text-muted block mb-2">Export Format</label>
             <button
               onClick={() => setFormat("full_bundle")}
               className={`w-full mb-2 py-2.5 px-4 rounded-2xl text-xs font-semibold text-left flex items-center justify-between transition-all ${
                 format === "full_bundle"
-                  ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/20"
-                  : "bg-white/[0.04] border border-white/[0.07] text-emerald-300 hover:bg-white/[0.08]"
+                  ? "pi-accent-grad"
+                  : "pi-elevated pi-accent-text hover:bg-[var(--surface-hover)]"
               }`}
             >
               <span>Complete Bundle (.zip) — All Data + Images</span>
@@ -158,8 +158,8 @@ export const ExportModal: React.FC<Props> = ({
                   onClick={() => setFormat(id)}
                   className={`py-2 px-1 rounded-full text-[11px] font-medium transition-all ${
                     format === id
-                      ? "bg-cyan-500 text-white shadow-md shadow-cyan-500/25"
-                      : "bg-white/[0.04] border border-white/[0.07] text-zinc-300 hover:bg-white/[0.08]"
+                      ? "pi-pill-active font-semibold"
+                      : "pi-elevated pi-text-sub hover:bg-[var(--surface-hover)]"
                   }`}
                 >
                   {lbl}
@@ -170,14 +170,14 @@ export const ExportModal: React.FC<Props> = ({
 
           {/* Whole vs Selective */}
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block mb-2">Columns</label>
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
+            <label className="text-[11px] font-semibold uppercase tracking-wider pi-text-muted block mb-2">Columns</label>
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl pi-elevated">
               <button
                 onClick={() => setMode("whole")}
                 className={`py-2 px-3 rounded-xl text-xs font-medium transition-all ${
                   mode === "whole"
-                    ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "bg-emerald-500/20 text-emerald-500 ring-1 ring-emerald-400/40 font-semibold"
+                    : "pi-text-muted hover:pi-text"
                 }`}
               >
                 Whole Report (All Columns)
@@ -186,8 +186,8 @@ export const ExportModal: React.FC<Props> = ({
                 onClick={() => setMode("selective")}
                 className={`py-2 px-3 rounded-xl text-xs font-medium transition-all ${
                   mode === "selective"
-                    ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "bg-amber-500/20 text-amber-500 ring-1 ring-amber-400/40 font-semibold"
+                    : "pi-text-muted hover:pi-text"
                 }`}
               >
                 Selective (Choose Categories)
@@ -198,15 +198,15 @@ export const ExportModal: React.FC<Props> = ({
           {mode === "selective" && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-zinc-400">Select categories to include:</span>
+                <span className="pi-text-muted">Select categories to include:</span>
                 <div className="space-x-2">
                   <button
                     onClick={() => setSelected(categories.map((c) => c.id))}
-                    className="text-cyan-400 hover:underline"
+                    className="pi-accent-text hover:underline"
                   >
                     All
                   </button>
-                  <button onClick={() => setSelected([])} className="text-zinc-400 hover:underline">
+                  <button onClick={() => setSelected([])} className="pi-text-muted hover:underline">
                     None
                   </button>
                 </div>
@@ -215,13 +215,14 @@ export const ExportModal: React.FC<Props> = ({
                 {categories.map((c) => (
                   <label
                     key={c.id}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs text-zinc-200 cursor-pointer hover:bg-white/[0.07] transition"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl pi-elevated text-xs pi-text-sub cursor-pointer hover:bg-[var(--surface-hover)] transition"
                   >
                     <input
                       type="checkbox"
                       checked={selected.includes(c.id)}
                       onChange={() => toggle(c.id)}
-                      className="accent-cyan-500 rounded"
+                      style={{ accentColor: "var(--accent)" }}
+                      className="rounded"
                     />
                     {c.label}
                   </label>
@@ -230,7 +231,7 @@ export const ExportModal: React.FC<Props> = ({
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs pi-text-sub cursor-pointer">
             <input
               type="checkbox"
               checked={includeTotal}
@@ -241,17 +242,17 @@ export const ExportModal: React.FC<Props> = ({
           </label>
         </div>
 
-        <div className="px-5 py-3.5 bg-white/[0.02] border-t border-white/[0.06] flex justify-end gap-2">
+        <div className="px-5 py-3.5 border-t pi-border flex justify-end gap-2" style={{ backgroundColor: "var(--surface-elevated)" }}>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition"
+            className="px-4 py-1.5 rounded-full pi-elevated hover:bg-[var(--surface-hover)] text-xs font-medium pi-text-sub transition"
           >
             Cancel
           </button>
           <button
             disabled={busy}
             onClick={run}
-            className="px-5 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 disabled:opacity-50 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 transition-all active:scale-95"
+            className="px-5 py-1.5 rounded-full pi-accent-grad disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />
             {busy ? "Generating..." : "Download Export"}

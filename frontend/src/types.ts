@@ -71,3 +71,14 @@ export interface CellItem {
 export type OverlayStyle = "imagej_dot" | "imagej_crosshair" | "outline" | "mask" | "bbox";
 export type FilterMode = "any" | "all";
 export type CanvasTool = "select" | "grid" | "add_marker";
+export type ThemeMode = "noir-pink" | "blossom-light" | "mono-dark" | "mono-light" | "system";
+export type SensitivityMode = "strict" | "balanced" | "sensitive";
+export type VerifiedFilter = "all" | "verified" | "unverified";
+
+export interface MLTrainingStats {
+  total_verified: number;
+  normal_count: number;
+  class_counts: Record<string, number>;
+  cnn_active: boolean;
+  model_meta: Record<string, unknown> | null;
+}

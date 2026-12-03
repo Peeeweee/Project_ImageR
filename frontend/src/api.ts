@@ -1,4 +1,4 @@
-import type { CategoryMeta, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle, Replicate } from "./types";
+import type { CategoryMeta, CellItem, FieldItem, FilterMode, GridROI, MLTrainingStats, OverlayStyle, Replicate, SensitivityMode } from "./types";
 
 export interface DuplicateMatch {
   field_id: number;
@@ -155,6 +155,7 @@ export const api = {
       large_threshold?: number;
       browser_detections?: { cx: number; cy: number; r: number }[];
       browser_provider?: string;
+      sensitivity?: SensitivityMode;
     } = {}
   ) =>
     req<{ field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/analyze`, {
@@ -162,6 +163,23 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(opts),
     }),
+
+  reclassifyField: (
+    fieldId: number,
+    opts: {
+      small_threshold?: number;
+      large_threshold?: number;
+      sensitivity?: SensitivityMode;
+      preserve_verified?: boolean;
+    } = {}
+  ) =>
+    req<{ field: FieldItem; cells: CellItem[] }>(`/fields/${fieldId}/reclassify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(opts),
+    }),
+
+  mlStats: () => req<MLTrainingStats>("/ml/stats"),
 
   analyzeReplicateAll: (
     replicateId: number,
