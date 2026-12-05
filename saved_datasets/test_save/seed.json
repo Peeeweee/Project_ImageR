@@ -1,0 +1,78 @@
+{
+  "replicate": {
+    "name": "test save",
+    "grid_rows": 4,
+    "grid_cols": 4,
+    "updated_at": "2026-12-05T03:44:29.090806+00:00",
+    "total_cells": 1
+  },
+  "fields": [
+    {
+      "name": "Field 1",
+      "filename": "Test_Field_1.jpg",
+      "bundled_image": "Field_1.jpg",
+      "width": 1280,
+      "height": 1280,
+      "grid_rows": 4,
+      "grid_cols": 4,
+      "grid_roi": {
+        "x": 0.1873,
+        "y": 0.2069,
+        "width": 0.55,
+        "height": 0.55,
+        "angle_deg": 0.0,
+        "l_rule": true
+      },
+      "fov": {
+        "cx": 0.4622781276702881,
+        "cy": 0.4819485187530518,
+        "r": 0.5
+      },
+      "median_diameter_px": null,
+      "analysis_time_ms": null,
+      "model_used": null,
+      "cells": [
+        {
+          "cx": 300.0,
+          "cy": 300.0,
+          "bbox": [
+            288.0,
+            288.0,
+            312.0,
+            312.0
+          ],
+          "polygon": [
+            [
+              288.0,
+              300.0
+            ],
+            [
+              300.0,
+              288.0
+            ],
+            [
+              312.0,
+              300.0
+            ],
+            [
+              300.0,
+              312.0
+            ]
+          ],
+          "area_px": 452.38895999999994,
+          "equiv_diameter_px": 24.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": true
+        }
+      ]
+    }
+  ]
+}
