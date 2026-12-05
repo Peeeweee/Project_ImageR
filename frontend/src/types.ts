@@ -27,8 +27,10 @@ export interface Replicate {
   grid_rows: number;
   grid_cols: number;
   created_at: string;
+  updated_at?: string;
   field_count?: number;
   analyzed_count?: number;
+  total_cells?: number;
 }
 
 export interface FieldItem {

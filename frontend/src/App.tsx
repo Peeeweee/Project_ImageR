@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Cpu, Download, Monitor, PanelBottom, PanelLeft, PanelRight, RefreshCw, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, Cloud, CloudOff, Cpu, Download, Loader2, Monitor, PanelBottom, PanelLeft, PanelRight, RefreshCw, Save, Undo2 } from "lucide-react";
 import { api, type DuplicateMatch } from "./api";
+import {
+  deleteVaultSnapshot,
+  listVaultSnapshots,
+  normalizeReplicateKey,
+  putVaultSnapshot,
+  updateVaultBootId,
+} from "./localVault";
 import { detectBrowserGpuSupport, runBrowserRbcDetector } from "./ml/browserDetector";
 import { CanvasViewer } from "./components/CanvasViewer";
 import { CellInspectModal } from "./components/CellInspectModal";
@@ -63,6 +70,8 @@ const STORAGE_KEYS = {
   scaleBarColor: "project_imager_scale_bar_color_v1",
   sensitivity: "project_imager_sensitivity_v1",
   sizeTolerance: "project_imager_size_tol_v1",
+  lastReplicateName: "project_imager_last_rep_v1",
+  lastFieldName: "project_imager_last_field_v1",
 } as const;
 
 function loadStoredJson<T>(key: string, fallback: T): T {
@@ -140,6 +149,12 @@ export default function App() {
 
   const [analyzing, setAnalyzing] = useState(false);
   const [savingPersistent, setSavingPersistent] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "unsaved">("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [cloudSyncEnabled, setCloudSyncEnabled] = useState<boolean>(false);
+  const [restoringVault, setRestoringVault] = useState<boolean>(false);
+  const serverBootIdRef = useRef<string>("unknown");
+  const autoVaultTimerRef = useRef<number | null>(null);
   const [scanningDuplicates, setScanningDuplicates] = useState(false);
   const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[] | null>(null);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
@@ -258,6 +273,62 @@ export default function App() {
     } catch {}
   };
 
+  const snapshotReplicateToVault = async (
+    repId: number,
+    repName: string,
+    overrideSavedAt?: string
+  ): Promise<boolean> => {
+    try {
+      const [det, blob] = await Promise.all([
+        api.getReplicate(repId),
+        api.fetchReplicateBackupBlob(repId),
+      ]);
+      const totalCells = det.fields.reduce((acc, f) => acc + (f.total_rbcs || 0), 0);
+      const savedAt = overrideSavedAt || det.replicate.updated_at || new Date().toISOString();
+      await putVaultSnapshot({
+        nameKey: normalizeReplicateKey(det.replicate.name || repName),
+        replicateName: det.replicate.name || repName,
+        savedAt,
+        serverBootId: serverBootIdRef.current,
+        fieldCount: det.fields.length,
+        totalCells,
+        zipBlob: blob,
+      });
+      setSaveStatus("saved");
+      setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const scheduleAutoVaultSave = (rep?: Replicate | null) => {
+    const target = rep || activeReplicate;
+    if (!target) return;
+    setSaveStatus("unsaved");
+    if (autoVaultTimerRef.current !== null) {
+      window.clearTimeout(autoVaultTimerRef.current);
+    }
+    const repId = target.id;
+    const repName = target.name;
+    autoVaultTimerRef.current = window.setTimeout(async () => {
+      autoVaultTimerRef.current = null;
+      setSaveStatus("saving");
+      await snapshotReplicateToVault(repId, repName);
+    }, 2200);
+  };
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (savingPersistent || saveStatus === "saving") {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [savingPersistent, saveStatus]);
+
   useEffect(() => {
     if (initRan.current) return;
     initRan.current = true;
@@ -265,6 +336,9 @@ export default function App() {
       try {
         const [h, gpuCap] = await Promise.all([api.health(), detectBrowserGpuSupport()]);
         setBrowserGpuLabel(gpuCap.label);
+        const bootId = h.persistence?.server_boot_id || "unknown";
+        serverBootIdRef.current = bootId;
+        setCloudSyncEnabled(Boolean(h.persistence?.cloud_sync_enabled));
         const hw = h.hardware;
         if (hw) {
           const ramTxt = `${hw.ram_total_gb}GB RAM`;
@@ -292,14 +366,63 @@ export default function App() {
         setColors((prev) => ({ ...INDIVIDUAL_COLORS, ...prev }));
         refreshMlStats();
 
-        const { replicates: reps } = await api.listReplicates();
+        let { replicates: reps } = await api.listReplicates();
+
+        // Auto-restore any labmate progress from Browser IndexedDB Vault if server restarted/wiped!
+        const vaultSnaps = await listVaultSnapshots();
+        if (vaultSnaps.length > 0) {
+          const serverByKey = new Map(reps.map((r) => [normalizeReplicateKey(r.name), r]));
+          const toRestore = vaultSnaps.filter((snap) => {
+            const srv = serverByKey.get(snap.nameKey);
+            if (!srv) return true; // Replicate was lost on server restart!
+            if (snap.serverBootId === bootId) return false; // Same live server boot -> server is already current
+            const srvUpdated = srv.updated_at || "";
+            if (!srvUpdated) return true;
+            return snap.savedAt > srvUpdated;
+          });
+          if (toRestore.length > 0) {
+            setRestoringVault(true);
+            const restoredNames: string[] = [];
+            for (const snap of toRestore) {
+              try {
+                await api.restoreReplicateSnapshot(snap.zipBlob, `${snap.replicateName}.zip`, true);
+                await updateVaultBootId(snap.nameKey, bootId);
+                restoredNames.push(snap.replicateName);
+              } catch {
+                // Continue restoring other replicates even if one fails
+              }
+            }
+            setRestoringVault(false);
+            if (restoredNames.length > 0) {
+              const refreshed = await api.listReplicates();
+              reps = refreshed.replicates;
+              setSaveStatus("saved");
+              notify(`Restored saved progress (${restoredNames.join(", ")}) automatically!`);
+            }
+          } else {
+            // Keep vault boot IDs aligned with the current live server
+            for (const snap of vaultSnaps) {
+              if (snap.serverBootId !== bootId) {
+                updateVaultBootId(snap.nameKey, bootId);
+              }
+            }
+          }
+        }
+
         if (reps.length === 0) {
           const { replicate } = await api.createReplicate("REPLICATE 1", 4, 4);
           setReplicates([{ ...replicate, field_count: 0 }]);
           setActiveReplicate(replicate);
         } else {
           setReplicates(reps);
-          loadReplicate(reps[0].id);
+          // Remember the exact replicate & field the labmate was working on before refresh!
+          const lastRepName = loadStoredJson<string | null>(STORAGE_KEYS.lastReplicateName, null);
+          const lastFieldName = loadStoredJson<string | null>(STORAGE_KEYS.lastFieldName, null);
+          const matchedRep = lastRepName
+            ? reps.find((r) => normalizeReplicateKey(r.name) === normalizeReplicateKey(lastRepName))
+            : null;
+          const targetRep = matchedRep || reps[0];
+          await loadReplicate(targetRep.id, undefined, lastFieldName || undefined);
         }
       } catch (e) {
         notify(`Backend offline: ${String(e)}`);
@@ -307,15 +430,21 @@ export default function App() {
     })();
   }, []);
 
-  const loadReplicate = async (repId: number, selectFieldId?: number) => {
+  const loadReplicate = async (repId: number, selectFieldId?: number, selectFieldName?: string) => {
     const res = await api.getReplicate(repId);
     setActiveReplicate(res.replicate);
     setFields(res.fields);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.lastReplicateName, JSON.stringify(res.replicate.name));
+    } catch {}
     if (res.fields.length > 0) {
-      const targetId =
-        selectFieldId && res.fields.some((f) => f.id === selectFieldId)
-          ? selectFieldId
-          : res.fields[0].id;
+      let targetId = res.fields[0].id;
+      if (selectFieldId && res.fields.some((f) => f.id === selectFieldId)) {
+        targetId = selectFieldId;
+      } else if (selectFieldName) {
+        const byName = res.fields.find((f) => f.name.trim().toLowerCase() === selectFieldName.trim().toLowerCase());
+        if (byName) targetId = byName.id;
+      }
       await loadField(targetId);
     } else {
       setActiveFieldId(null);
@@ -329,6 +458,9 @@ export default function App() {
       const res = await api.getField(fieldId);
       setCells(res.cells);
       setFields((prev) => prev.map((f) => (f.id === fieldId ? res.field : f)));
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.lastFieldName, JSON.stringify(res.field.name));
+      } catch {}
     } catch {
       setActiveFieldId(null);
       setCells([]);
@@ -385,15 +517,23 @@ export default function App() {
       const res = await api.restoreCells(activeField.id, prevSnapshot);
       setCells(res.cells);
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+      scheduleAutoVaultSave();
       notify(`Undid change — restored ${res.field.total_rbcs} RBCs in ${activeField.name}`);
     } catch (e) {
       notify(`Undo failed: ${String(e)}`);
     }
   };
 
-  // Support Ctrl+Z keyboard shortcut for instant Undo in active field
+  // Support Ctrl+Z (Undo) and Ctrl+S (Save Progress) keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (activeReplicate && !savingPersistent) {
+          handleSaveCurrentReplicate();
+        }
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
         if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
         if (activeField && (undoStack[activeField.id]?.length || 0) > 0) {
@@ -404,7 +544,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeField?.id, undoStack]);
+  }, [activeField?.id, activeReplicate?.id, savingPersistent, undoStack]);
 
   const handleCreateReplicate = async (name: string) => {
     const { replicate } = await api.createReplicate(name, 4, 4);
@@ -413,13 +553,27 @@ export default function App() {
     setFields([]);
     setActiveFieldId(null);
     setCells([]);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.lastReplicateName, JSON.stringify(replicate.name));
+    } catch {}
+    scheduleAutoVaultSave(replicate);
   };
 
   const handleRenameReplicate = async (id: number, name: string) => {
     try {
+      const oldName = replicates.find((r) => r.id === id)?.name;
       const { replicate } = await api.renameReplicate(id, name);
       setReplicates((prev) => prev.map((r) => (r.id === id ? { ...r, name: replicate.name } : r)));
-      if (activeReplicate?.id === id) setActiveReplicate(replicate);
+      if (activeReplicate?.id === id) {
+        setActiveReplicate(replicate);
+        try {
+          window.localStorage.setItem(STORAGE_KEYS.lastReplicateName, JSON.stringify(replicate.name));
+        } catch {}
+      }
+      if (oldName && normalizeReplicateKey(oldName) !== normalizeReplicateKey(replicate.name)) {
+        await deleteVaultSnapshot(oldName);
+      }
+      scheduleAutoVaultSave(replicate);
       notify(`Renamed replicate to "${replicate.name}"`);
     } catch (e) {
       notify(`Rename failed: ${String(e)}`);
@@ -430,15 +584,55 @@ export default function App() {
     try {
       const { field } = await api.renameField(id, name);
       setFields((prev) => prev.map((f) => (f.id === id ? field : f)));
+      if (activeFieldId === id) {
+        try {
+          window.localStorage.setItem(STORAGE_KEYS.lastFieldName, JSON.stringify(field.name));
+        } catch {}
+      }
+      scheduleAutoVaultSave();
       notify(`Renamed field to "${field.name}"`);
     } catch (e) {
       notify(`Rename failed: ${String(e)}`);
     }
   };
 
+  const handleSaveCurrentReplicate = async () => {
+    if (!activeReplicate) return;
+    if (autoVaultTimerRef.current !== null) {
+      window.clearTimeout(autoVaultTimerRef.current);
+      autoVaultTimerRef.current = null;
+    }
+    setSavingPersistent(true);
+    setSaveStatus("saving");
+    try {
+      const saved = await api.saveReplicatePersistent(activeReplicate.id);
+      if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
+      const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
+      await refreshReplicates();
+      const cellsLabel = saved.cells_saved != null ? `, ${saved.cells_saved} RBCs` : "";
+      if (saved.cloud_synced) {
+        notify(`Saved & synced to Cloud + Browser (${saved.fields_saved} fields${cellsLabel})`);
+      } else if (vaultOk) {
+        notify(`Saved to Server + Browser Vault (${saved.fields_saved} fields${cellsLabel}) — safe across refreshes!`);
+      } else {
+        notify(saved.message);
+      }
+    } catch (e) {
+      setSaveStatus("unsaved");
+      notify(`Save failed: ${String(e)}`);
+    } finally {
+      setSavingPersistent(false);
+    }
+  };
+
   const handleSavePersistent = async (rows: number, cols: number, roi: GridROI) => {
     if (!activeReplicate) return;
+    if (autoVaultTimerRef.current !== null) {
+      window.clearTimeout(autoVaultTimerRef.current);
+      autoVaultTimerRef.current = null;
+    }
     setSavingPersistent(true);
+    setSaveStatus("saving");
     try {
       if (activeField) {
         const res = await api.updateGrid(activeField.id, rows, cols, roi, false);
@@ -446,8 +640,19 @@ export default function App() {
         setCells(res.cells);
       }
       const saved = await api.saveReplicatePersistent(activeReplicate.id);
-      notify(saved.message);
+      if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
+      const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
+      await refreshReplicates();
+      const cellsLabel = saved.cells_saved != null ? `, ${saved.cells_saved} RBCs` : "";
+      if (saved.cloud_synced) {
+        notify(`Saved & synced to Cloud + Browser (${saved.fields_saved} fields${cellsLabel})`);
+      } else if (vaultOk) {
+        notify(`Saved to Server + Browser Vault (${saved.fields_saved} fields${cellsLabel}) — safe across refreshes!`);
+      } else {
+        notify(saved.message);
+      }
     } catch (e) {
+      setSaveStatus("unsaved");
       notify(`Save failed: ${String(e)}`);
     } finally {
       setSavingPersistent(false);
@@ -543,6 +748,7 @@ export default function App() {
         const res = await api.bulkDeleteCells(target.id, target.cellIds, Boolean(target.clearAll));
         setCells(res.cells);
         setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+        scheduleAutoVaultSave();
         notify(`Deleted ${res.deleted_count} cell(s) from ${activeField?.name || "field"} — click Undo to restore`);
       } catch (e) {
         notify(`Delete failed: ${String(e)}`);
@@ -551,10 +757,14 @@ export default function App() {
   };
 
   const handleDeleteReplicate = async (id: number) => {
+    const targetName = replicates.find((r) => r.id === id)?.name;
     try {
       await api.deleteReplicate(id);
     } catch {
       // Already deleted on server — resync list below
+    }
+    if (targetName) {
+      await deleteVaultSnapshot(targetName);
     }
     const { replicates: reps } = await api.listReplicates();
     if (reps.length > 0) {
@@ -598,6 +808,7 @@ export default function App() {
       await refreshReplicates();
       const firstNewId = res.uploaded.length > 0 ? res.uploaded[0].id : undefined;
       await loadReplicate(targetRep.id, firstNewId);
+      scheduleAutoVaultSave(targetRep);
       if (res.duplicates && res.duplicates.length > 0) {
         setDuplicateMatches(res.duplicates);
         notify(`Warning: ${res.duplicates.length} duplicate/overlapping specimen(s) detected!`);
@@ -627,6 +838,7 @@ export default function App() {
     await refreshReplicates();
     if (activeReplicate) {
       await loadReplicate(activeReplicate.id);
+      scheduleAutoVaultSave(activeReplicate);
     }
     notify("Field removed");
   };
@@ -636,10 +848,12 @@ export default function App() {
     const res = await api.updateGrid(activeField.id, rows, cols, roi, applyAll);
     if (applyAll && activeReplicate) {
       await loadReplicate(activeReplicate.id);
+      scheduleAutoVaultSave(activeReplicate);
       notify(`Applied ${rows}×${cols} grid & updated counts for all fields`);
     } else {
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setCells(res.cells);
+      scheduleAutoVaultSave();
       notify(`Grid updated: ${res.field.total_rbcs} RBCs inside ${rows}×${cols}`);
     }
   };
@@ -685,6 +899,7 @@ export default function App() {
       });
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setCells(res.cells);
+      scheduleAutoVaultSave();
       notify(
         `Re-classified (${sensitivity}, ±${Math.round(sizeTolerance * 100)}%) in ${res.field.analysis_time_ms} ms`
       );
@@ -705,6 +920,7 @@ export default function App() {
       const res = await analyzeOneField(activeField);
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setCells(res.cells);
+      scheduleAutoVaultSave();
       notify(`${res.field.name}: ${res.field.total_rbcs} RBCs (${res.field.analysis_time_ms} ms)`);
     } catch (e) {
       notify(`Analysis error: ${String(e)}`);
@@ -725,6 +941,7 @@ export default function App() {
         setFields((prev) => prev.map((item) => (item.id === res.field.id ? res.field : item)));
         if (f.id === activeFieldId) setCells(res.cells);
       }
+      scheduleAutoVaultSave(activeReplicate);
       notify(`Batch complete: analyzed ${fields.length} fields`);
     } catch (e) {
       notify(`Batch error: ${String(e)}`);
@@ -741,6 +958,7 @@ export default function App() {
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setInspectCell(null);
       refreshMlStats();
+      scheduleAutoVaultSave();
       notify(`Saved marker #${res.cell.cell_index}`);
     } catch (e) {
       setInspectCell(null);
@@ -756,6 +974,7 @@ export default function App() {
       setCells((prev) => prev.filter((c) => c.id !== cellId));
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
       setInspectCell(null);
+      scheduleAutoVaultSave();
       notify("Removed marker (Ctrl+Z to Undo)");
     } catch (e) {
       setInspectCell(null);
@@ -776,6 +995,7 @@ export default function App() {
       );
       setCells((prev) => [...prev, res.cell]);
       setFields((prev) => prev.map((f) => (f.id === res.field.id ? res.field : f)));
+      scheduleAutoVaultSave();
     } catch (e) {
       notify(`Failed to add marker: ${String(e)}`);
     }
@@ -822,6 +1042,7 @@ export default function App() {
       const res = await api.importReplicateBackup(file);
       await refreshReplicates();
       await loadReplicate(res.replicate.id);
+      scheduleAutoVaultSave(res.replicate);
       notify(`Merged "${res.replicate.name}" (${res.fields_imported} fields, ${res.cells_imported} cells)`);
     } catch (e) {
       notify(`Import failed: ${String(e)}`);
@@ -964,6 +1185,44 @@ export default function App() {
             <RefreshCw className={`w-3.5 h-3.5 ${updatingApp ? "animate-spin" : ""}`} />
             {updateAvailable > 0 && (
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[var(--surface-solid)]" />
+            )}
+          </button>
+          <button
+            disabled={!activeReplicate || savingPersistent || restoringVault}
+            onClick={handleSaveCurrentReplicate}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 ${
+              savingPersistent || saveStatus === "saving"
+                ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
+                : saveStatus === "unsaved"
+                ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/25 hover:bg-emerald-400"
+                : "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 ring-1 ring-emerald-400/40"
+            }`}
+            title={
+              cloudSyncEnabled
+                ? `Save progress to Server, GitHub Cloud & Browser Vault (Ctrl+S)${lastSavedAt ? ` • Last saved ${lastSavedAt}` : ""}`
+                : `Save progress to Server & Browser Vault so refreshes never lose work (Ctrl+S)${lastSavedAt ? ` • Last saved ${lastSavedAt}` : ""}`
+            }
+          >
+            {savingPersistent || saveStatus === "saving" || restoringVault ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : saveStatus === "saved" ? (
+              <Check className="w-3.5 h-3.5 text-emerald-300" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {restoringVault
+                ? "Restoring..."
+                : savingPersistent || saveStatus === "saving"
+                ? "Saving..."
+                : saveStatus === "saved" && lastSavedAt
+                ? `Saved ${lastSavedAt}`
+                : "Save"}
+            </span>
+            {cloudSyncEnabled ? (
+              <Cloud className="w-3 h-3 text-cyan-300 hidden sm:inline" />
+            ) : (
+              <CloudOff className="w-3 h-3 text-zinc-400 hidden sm:inline" />
             )}
           </button>
           <button

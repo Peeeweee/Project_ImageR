@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .. import database as db
+from ..cloud_sync import schedule_background_sync
 from ..config import CATEGORY_IDS, UPLOADS_DIR
 from ..ml.classifier import finetune_on_verified_crops, get_training_stats, reset_local_model, save_verified_crop
 from ..ml.dedup import compare_fingerprints, extract_fingerprint
@@ -127,6 +128,9 @@ async def upload_fields(
                     break
             new_fps.append(fp)
 
+    if created:
+        schedule_background_sync(replicate_id)
+
     return {"uploaded": created, "count": len(created), "duplicates": duplicates}
 
 
@@ -155,8 +159,10 @@ def delete_field(field_id: int):
     f = db.get_field(field_id)
     if not f:
         raise HTTPException(status_code=404, detail="Field not found")
+    rep_id = f["replicate_id"]
     Path(f["file_path"]).unlink(missing_ok=True)
     db.delete_field(field_id)
+    schedule_background_sync(rep_id)
     return {"deleted": True}
 
 
@@ -165,6 +171,7 @@ def rename_field(field_id: int, payload: FieldRename):
     updated = db.rename_field(field_id, payload.name)
     if not updated:
         raise HTTPException(status_code=404, detail="Field not found")
+    schedule_background_sync(updated["replicate_id"])
     return {"field": updated}
 
 
@@ -212,6 +219,7 @@ def update_grid(field_id: int, payload: FieldGridUpdate):
                 db.update_field_grid(other["id"], payload.grid_rows, payload.grid_cols, roi_dict)
                 _recompute_field_roi_membership(other["id"], roi_dict)
 
+    schedule_background_sync(f["replicate_id"])
     return {"field": updated, "cells": db.list_cells(field_id)}
 
 
@@ -230,6 +238,8 @@ def run_analysis(field_id: int, payload: AnalyzeRequest):
             browser_provider=payload.browser_provider,
             sensitivity=payload.sensitivity,
         )
+        if result and result.get("field"):
+            schedule_background_sync(result["field"]["replicate_id"])
         return result
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -241,13 +251,16 @@ def run_analysis(field_id: int, payload: AnalyzeRequest):
 def run_reclassify(field_id: int, payload: ReclassifyRequest):
     """Instantly re-run morphometry/CNN thresholds on existing detections without re-segmenting."""
     try:
-        return reclassify_field(
+        res = reclassify_field(
             field_id=field_id,
             small_threshold=payload.small_threshold,
             large_threshold=payload.large_threshold,
             sensitivity=payload.sensitivity,
             preserve_verified=payload.preserve_verified,
         )
+        if res and res.get("field"):
+            schedule_background_sync(res["field"]["replicate_id"])
+        return res
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
@@ -273,6 +286,7 @@ def run_batch_analysis(replicate_id: int, payload: AnalyzeRequest):
             max_cell_area_px=payload.max_cell_area_px,
         )
         results.append(res["field"])
+    schedule_background_sync(replicate_id)
     return {"fields": results, "count": len(results)}
 
 
@@ -290,6 +304,8 @@ def update_cell(cell_id: int, payload: CellLabelUpdate):
                 save_verified_crop(img, updated["bbox"], updated["labels"], field["id"], cell_id)
 
     field_now = db.get_field(updated["field_id"])
+    if field_now:
+        schedule_background_sync(field_now["replicate_id"])
     return {"cell": updated, "field": field_now}
 
 
@@ -353,6 +369,7 @@ def add_manual_cell(field_id: int, payload: ManualCellCreate):
     if img is not None and updated_cell:
         save_verified_crop(img, bbox, clean_labels, field_id, new_id)
 
+    schedule_background_sync(f["replicate_id"])
     return {"cell": updated_cell, "field": db.get_field(field_id)}
 
 
@@ -376,7 +393,11 @@ def delete_cell(cell_id: int):
             "UPDATE fields SET counts_json = ?, total_rbcs = ?, status = ? WHERE id = ?",
             (json.dumps(counts), len(in_roi_cells), next_status, field_id),
         )
-    return {"deleted": True, "field": db.get_field(field_id)}
+    f_after = db.get_field(field_id)
+    if f_after:
+        db.touch_replicate(f_after["replicate_id"])
+        schedule_background_sync(f_after["replicate_id"])
+    return {"deleted": True, "field": f_after}
 
 
 @router.post("/fields/{field_id}/delete-cells")
@@ -410,6 +431,8 @@ def bulk_delete_field_cells(field_id: int, payload: BulkCellDelete):
             "UPDATE fields SET counts_json = ?, total_rbcs = ?, status = ? WHERE id = ?",
             (json.dumps(counts), len(in_roi_cells), next_status, field_id),
         )
+    db.touch_replicate(f["replicate_id"])
+    schedule_background_sync(f["replicate_id"])
     return {"deleted_count": deleted_count, "field": db.get_field(field_id), "cells": db.list_cells(field_id)}
 
 
@@ -428,6 +451,7 @@ def restore_field_cells(field_id: int, payload: BulkCellRestore):
         fov=f.get("fov"),
         grid_roi=f.get("grid_roi"),
     )
+    schedule_background_sync(f["replicate_id"])
     return {"restored_count": len(payload.cells), "field": updated, "cells": db.list_cells(field_id)}
 
 

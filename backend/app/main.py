@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database as db
+from .cloud_sync import GITHUB_DATA_BRANCH, SERVER_BOOT_ID, is_cloud_sync_enabled
 from .config import BASE_DIR, CATEGORIES, DEFAULT_COLORS, FRONTEND_DIST_DIR
 from .hardware import get_hardware_profile
 from .routes import exports, fields, replicates
@@ -51,6 +52,11 @@ def health():
             "vram_gb": hw.vram_gb,
         },
         "hardware": hw.to_dict(),
+        "persistence": {
+            "cloud_sync_enabled": is_cloud_sync_enabled(),
+            "data_branch": GITHUB_DATA_BRANCH,
+            "server_boot_id": SERVER_BOOT_ID,
+        },
         "categories": CATEGORIES,
         "default_colors": DEFAULT_COLORS,
     }

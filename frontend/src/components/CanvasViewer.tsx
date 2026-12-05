@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Crosshair, EyeOff, Grid3X3, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
+import { Crosshair, EyeOff, Grid3X3, Loader2, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../api";
 import type { CanvasTool, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle, VerifiedFilter } from "../types";
 
@@ -907,9 +907,9 @@ export const CanvasViewer: React.FC<Props> = ({
             disabled={!field || savingPersistent}
             onClick={() => onSavePersistent(gridRows, gridCols, roi)}
             className="px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 ring-1 ring-emerald-400/40 disabled:opacity-40 text-[11px] font-semibold text-emerald-200 flex items-center gap-1 transition"
-            title="Save grid + persistently sync this entire replicate to saved_datasets & GitHub Cloud (survives redeployments!)"
+            title="Save grid + persistently rewrite & sync this replicate to Server, Browser Vault & GitHub Cloud (Ctrl+S)"
           >
-            <Save className="w-3 h-3" />
+            {savingPersistent ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             {savingPersistent ? "Saving..." : "Save"}
           </button>
         </div>

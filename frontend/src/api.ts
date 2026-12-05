@@ -54,6 +54,11 @@ export const api = {
         recommend_cellpose: boolean;
         recommend_browser_gpu: boolean;
       };
+      persistence?: {
+        cloud_sync_enabled: boolean;
+        data_branch: string;
+        server_boot_id: string;
+      };
       categories: CategoryMeta[];
       default_colors: Record<string, string>;
     }>("/health"),
@@ -81,10 +86,44 @@ export const api = {
     }),
 
   saveReplicatePersistent: (id: number) =>
-    req<{ saved: boolean; replicate: string; fields_saved: number; cloud_synced: boolean; message: string }>(
-      `/replicates/${id}/save-persistent`,
-      { method: "POST" }
-    ),
+    req<{
+      saved: boolean;
+      replicate: string;
+      fields_saved: number;
+      cells_saved?: number;
+      updated_at?: string;
+      cloud_synced: boolean;
+      server_boot_id?: string;
+      message: string;
+    }>(`/replicates/${id}/save-persistent`, { method: "POST" }),
+
+  saveAllReplicatesPersistent: () =>
+    req<{
+      saved: boolean;
+      count: number;
+      cloud_synced: boolean;
+      server_boot_id?: string;
+      results: { replicate: string; fields_saved: number; cells_saved?: number; updated_at?: string; cloud_synced: boolean; message: string }[];
+    }>("/replicates/save-all-persistent", { method: "POST" }),
+
+  fetchReplicateBackupBlob: async (replicateId: number): Promise<Blob> => {
+    const res = await fetch(`${BASE}/replicates/${replicateId}/backup`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.blob();
+  },
+
+  restoreReplicateSnapshot: async (blob: Blob, filename = "snapshot.zip", overwrite = true) => {
+    const fd = new FormData();
+    fd.append("file", blob, filename);
+    fd.append("overwrite", overwrite ? "true" : "false");
+    return req<{ replicate: Replicate; fields_imported: number; cells_imported: number; overwritten: boolean }>(
+      "/replicates/restore-snapshot",
+      { method: "POST", body: fd }
+    );
+  },
 
   scanDuplicates: (replicateId: number, includeCrossReplicate = true) =>
     req<{ replicate_id: number; fields_scanned: number; matches: DuplicateMatch[] }>(

@@ -1,14 +1,21 @@
 import io
 import json
 import re
+import threading
 import zipfile
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
 from .. import database as db
-from ..cloud_sync import build_replicate_seed_and_save_local
+from ..cloud_sync import (
+    SERVER_BOOT_ID,
+    build_replicate_seed_and_save_local,
+    cancel_background_sync,
+    delete_replicate_from_cloud,
+    schedule_background_sync,
+)
 from ..config import UPLOADS_DIR
 from ..ml.dedup import compare_fingerprints, extract_fingerprint
 from ..schemas import ReplicateCreate, ReplicateUpdate
@@ -118,6 +125,124 @@ async def import_replicate_backup(file: UploadFile = File(...)):
     }
 
 
+@router.post("/restore-snapshot")
+async def restore_replicate_snapshot(
+    file: UploadFile = File(...),
+    overwrite: bool = Form(True),
+):
+    """
+    Restore a replicate snapshot (.zip from Browser Vault or Backup), overwriting the matching
+    replicate in-place when `overwrite=True` so labmate progress survives server restarts
+    without creating duplicate '(Imported)' copies.
+    """
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Empty snapshot file")
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(raw), "r")
+    except zipfile.BadZipFile:
+        raise HTTPException(status_code=400, detail="Invalid .zip snapshot file")
+
+    with zf:
+        if "seed.json" not in zf.namelist():
+            raise HTTPException(status_code=400, detail="Snapshot .zip is missing seed.json")
+        try:
+            data = json.loads(zf.read("seed.json").decode("utf-8"))
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid seed.json: {e}")
+
+        rep_meta = data.get("replicate") or {}
+        base_name = str(rep_meta.get("name") or "Restored Replicate").strip() or "Restored Replicate"
+        seed_updated = str(rep_meta.get("updated_at") or "").strip() or None
+        grid_rows = int(rep_meta.get("grid_rows", 4))
+        grid_cols = int(rep_meta.get("grid_cols", 4))
+
+        existing = db.get_replicate_by_name(base_name) if overwrite else None
+        overwritten = False
+        if existing is not None:
+            overwritten = True
+            rep = db.update_replicate(existing["id"], name=base_name, grid_rows=grid_rows, grid_cols=grid_cols)
+            db.clear_replicate_fields(existing["id"])
+        else:
+            rep = db.create_replicate(base_name, grid_rows, grid_cols, updated_at=seed_updated)
+
+        rep_upload_dir = UPLOADS_DIR / f"rep_{rep['id']}"
+        rep_upload_dir.mkdir(parents=True, exist_ok=True)
+
+        zip_members = set(zf.namelist())
+        fields_imported = 0
+        cells_imported = 0
+
+        for idx, f_data in enumerate(data.get("fields", []), start=1):
+            bundled_img = Path(str(f_data.get("bundled_image") or f_data.get("filename") or f"Field_{idx}.jpg")).name
+            img_member = f"images/{bundled_img}"
+            dst_img = rep_upload_dir / bundled_img
+            if img_member in zip_members:
+                dst_img.write_bytes(zf.read(img_member))
+
+            f_rec = db.create_field(
+                replicate_id=rep["id"],
+                name=str(f_data.get("name") or f"Field {idx}"),
+                filename=str(f_data.get("filename") or bundled_img),
+                file_path=str(dst_img),
+                width=int(f_data.get("width") or 0),
+                height=int(f_data.get("height") or 0),
+                grid_rows=int(f_data.get("grid_rows", rep["grid_rows"])),
+                grid_cols=int(f_data.get("grid_cols", rep["grid_cols"])),
+                grid_roi=f_data.get("grid_roi"),
+                fov=f_data.get("fov"),
+            )
+            cells = f_data.get("cells") or []
+            if cells:
+                db.save_field_analysis(
+                    field_id=f_rec["id"],
+                    cells=cells,
+                    median_diameter_px=f_data.get("median_diameter_px"),
+                    analysis_time_ms=int(f_data.get("analysis_time_ms") or 0),
+                    model_used=str(f_data.get("model_used") or "vault_restored"),
+                    fov=f_data.get("fov"),
+                    grid_roi=f_data.get("grid_roi"),
+                )
+                cells_imported += len(cells)
+            fields_imported += 1
+
+        if seed_updated:
+            db.set_replicate_updated_at(rep["id"], seed_updated)
+            rep = db.get_replicate(rep["id"]) or rep
+
+    schedule_background_sync(rep["id"], delay_sec=1.0)
+    return {
+        "replicate": rep,
+        "fields_imported": fields_imported,
+        "cells_imported": cells_imported,
+        "overwritten": overwritten,
+    }
+
+
+@router.post("/save-all-persistent")
+def save_all_replicates_persistent():
+    """Persistently save ALL replicates to saved_datasets/ + GitHub data-sync."""
+    reps = db.list_replicates()
+    results = []
+    any_cloud = False
+    for r in reps:
+        cancel_background_sync(r["id"])
+        db.touch_replicate(r["id"])
+        rep = db.get_replicate(r["id"]) or r
+        fields = db.list_fields(r["id"])
+        cells_by_field = {f["id"]: db.list_cells(f["id"]) for f in fields}
+        res = build_replicate_seed_and_save_local(rep, fields, cells_by_field)
+        any_cloud = any_cloud or bool(res.get("cloud_synced"))
+        results.append(res)
+    return {
+        "saved": True,
+        "count": len(results),
+        "cloud_synced": any_cloud,
+        "server_boot_id": SERVER_BOOT_ID,
+        "results": results,
+    }
+
+
 @router.get("/{replicate_id}/backup")
 def backup_replicate(replicate_id: int):
     """Export a self-contained .zip backup (images + grid + all cell labels) for safe sharing/merging."""
@@ -185,6 +310,7 @@ def backup_replicate(replicate_id: int):
                 "name": rep["name"],
                 "grid_rows": rep["grid_rows"],
                 "grid_cols": rep["grid_cols"],
+                "updated_at": rep.get("updated_at") or rep.get("created_at"),
             },
             "fields": seed_fields,
         }
@@ -210,17 +336,28 @@ def get_replicate(replicate_id: int):
 
 @router.patch("/{replicate_id}")
 def update_replicate(replicate_id: int, payload: ReplicateUpdate):
+    old_rep = db.get_replicate(replicate_id)
+    if not old_rep:
+        raise HTTPException(status_code=404, detail="Replicate not found")
     rep = db.update_replicate(replicate_id, payload.name, payload.grid_rows, payload.grid_cols)
     if not rep:
         raise HTTPException(status_code=404, detail="Replicate not found")
+    if payload.name and old_rep["name"].strip().lower() != rep["name"].strip().lower():
+        old_name = old_rep["name"]
+        threading.Thread(target=delete_replicate_from_cloud, args=(old_name,), daemon=True).start()
+    schedule_background_sync(replicate_id)
     return {"replicate": rep}
 
 
 @router.delete("/{replicate_id}")
 def delete_replicate(replicate_id: int):
+    rep = db.get_replicate(replicate_id)
+    cancel_background_sync(replicate_id)
     ok = db.delete_replicate(replicate_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Replicate not found")
+    if rep:
+        threading.Thread(target=delete_replicate_from_cloud, args=(rep["name"],), daemon=True).start()
     return {"deleted": True}
 
 
@@ -230,6 +367,9 @@ def save_replicate_persistent(replicate_id: int):
     rep = db.get_replicate(replicate_id)
     if not rep:
         raise HTTPException(status_code=404, detail="Replicate not found")
+    cancel_background_sync(replicate_id)
+    db.touch_replicate(replicate_id)
+    rep = db.get_replicate(replicate_id) or rep
     fields = db.list_fields(replicate_id)
     cells_by_field = {f["id"]: db.list_cells(f["id"]) for f in fields}
     return build_replicate_seed_and_save_local(rep, fields, cells_by_field)
