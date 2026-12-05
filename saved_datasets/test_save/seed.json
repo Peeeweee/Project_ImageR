@@ -3,8 +3,8 @@
     "name": "test save",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-05T03:44:29.090806+00:00",
-    "total_cells": 1
+    "updated_at": "2026-12-05T03:44:38.136366+00:00",
+    "total_cells": 2
   },
   "fields": [
     {
@@ -62,8 +62,46 @@
           "area_px": 452.38895999999994,
           "equiv_diameter_px": 24.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "target_cell"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": true
+        },
+        {
+          "cx": 360.0,
+          "cy": 340.0,
+          "bbox": [
+            348.0,
+            328.0,
+            372.0,
+            352.0
+          ],
+          "polygon": [
+            [
+              348.0,
+              340.0
+            ],
+            [
+              360.0,
+              328.0
+            ],
+            [
+              372.0,
+              340.0
+            ],
+            [
+              360.0,
+              352.0
+            ]
+          ],
+          "area_px": 452.38895999999994,
+          "equiv_diameter_px": 24.0,
+          "labels": [
+            "teardrop_cell"
           ],
           "scores": {},
           "metrics": {
