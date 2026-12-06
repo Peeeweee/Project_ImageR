@@ -3,8 +3,8 @@
     "name": "MR2",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T05:11:55.078671+00:00",
-    "total_cells": 496
+    "updated_at": "2026-12-06T05:12:00.993178+00:00",
+    "total_cells": 497
   },
   "fields": [
     {
@@ -2144,8 +2144,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -2184,9 +2184,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell",
-            "teardrop_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -2266,9 +2265,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell",
-            "teardrop_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -5422,6 +5420,45 @@
             [
               747.6604990158002,
               795.4673767760929
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": true
+        },
+        {
+          "cx": 807.4818550522704,
+          "cy": 704.7012358438889,
+          "bbox": [
+            798.4818550522704,
+            695.7012358438889,
+            816.4818550522704,
+            713.7012358438889
+          ],
+          "polygon": [
+            [
+              798.4818550522704,
+              704.7012358438889
+            ],
+            [
+              807.4818550522704,
+              695.7012358438889
+            ],
+            [
+              816.4818550522704,
+              704.7012358438889
+            ],
+            [
+              807.4818550522704,
+              713.7012358438889
             ]
           ],
           "area_px": 254.46879,
