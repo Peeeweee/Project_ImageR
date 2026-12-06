@@ -22,14 +22,15 @@ export const SummaryTable: React.FC<Props> = ({
 }) => {
   if (!replicate) return null;
 
-  // Always keep all table columns visible so hiding canvas layers (like Total Red Blood Cells)
-  // never hides the Normal / Abnormal / Total breakdown while stamping!
-  const visibleCats = categories;
+  // Dynamically show ONLY checked filter categories in the summary table
+  // (hiding unchecked columns & empty group headers cleanly, while always keeping Total RBCs in Field).
+  const visibleCats = categories.filter((c) => activeFilters.includes(c.id));
 
   const shapeCats = visibleCats.filter((c) => c.group === "cell_shape");
   const sizeCats = visibleCats.filter((c) => c.group === "size_variation");
   const memCats = visibleCats.filter((c) => c.group === "membrane_condition");
   const baseCats = visibleCats.filter((c) => c.group === "baseline");
+  const hasGroupedCols = shapeCats.length + sizeCats.length + memCats.length > 0;
 
   const ordered = [...baseCats, ...shapeCats, ...sizeCats, ...memCats];
 
@@ -75,7 +76,7 @@ export const SummaryTable: React.FC<Props> = ({
                   <span>{replicate.name.toUpperCase()}</span>
                   {isFilteredView && (
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full pi-pill-soft">
-                      CANVAS LAYER FILTERED ({activeFilters.length}/{categories.length})
+                      FILTERED ({activeFilters.length}/{categories.length} COLUMNS)
                     </span>
                   )}
                 </span>
@@ -83,7 +84,7 @@ export const SummaryTable: React.FC<Props> = ({
             </tr>
             <tr>
               <th
-                rowSpan={2}
+                rowSpan={hasGroupedCols ? 2 : 1}
                 style={{ backgroundColor: "var(--table-head-bg)", borderColor: "var(--table-border)" }}
                 className="pi-text px-2 py-1 border"
               >
@@ -94,7 +95,7 @@ export const SummaryTable: React.FC<Props> = ({
                 return (
                   <th
                     key={c.id}
-                    rowSpan={2}
+                    rowSpan={hasGroupedCols ? 2 : 1}
                     onClick={() => onToggleFilter?.(c.id)}
                     style={{
                       backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
@@ -141,7 +142,7 @@ export const SummaryTable: React.FC<Props> = ({
                 </th>
               )}
               <th
-                rowSpan={2}
+                rowSpan={hasGroupedCols ? 2 : 1}
                 style={{ backgroundColor: "var(--table-head-bg)", borderColor: "var(--table-border)" }}
                 className="text-emerald-500 font-bold px-2 py-1 border"
                 title="Counts each unique RBC once (Normal RBCs + Abnormal Cells). Trait columns can overlap on the same cell."
@@ -149,27 +150,29 @@ export const SummaryTable: React.FC<Props> = ({
                 Total RBCs in Field
               </th>
             </tr>
-            <tr>
-              {[...shapeCats, ...sizeCats, ...memCats].map((c) => {
-                const isActive = activeFilters.includes(c.id);
-                return (
-                  <th
-                    key={c.id}
-                    onClick={() => onToggleFilter?.(c.id)}
-                    style={{
-                      backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
-                      borderColor: "var(--table-border)",
-                    }}
-                    className={`pi-text-sub font-medium px-2 py-1 border transition ${
-                      onToggleFilter ? "cursor-pointer hover:opacity-80" : ""
-                    }`}
-                    title={`Click to filter canvas by ${c.label}`}
-                  >
-                    {c.label}
-                  </th>
-                );
-              })}
-            </tr>
+            {hasGroupedCols && (
+              <tr>
+                {[...shapeCats, ...sizeCats, ...memCats].map((c) => {
+                  const isActive = activeFilters.includes(c.id);
+                  return (
+                    <th
+                      key={c.id}
+                      onClick={() => onToggleFilter?.(c.id)}
+                      style={{
+                        backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
+                        borderColor: "var(--table-border)",
+                      }}
+                      className={`pi-text-sub font-medium px-2 py-1 border transition ${
+                        onToggleFilter ? "cursor-pointer hover:opacity-80" : ""
+                      }`}
+                      title={`Click to filter canvas by ${c.label}`}
+                    >
+                      {c.label}
+                    </th>
+                  );
+                })}
+              </tr>
+            )}
           </thead>
           <tbody>
             {fields.map((f) => {
