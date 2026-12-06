@@ -4,6 +4,19 @@
   box-sizing: border-box;
 }
 
+@keyframes pi-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.pi-progress-indeterminate {
+  animation: pi-indeterminate 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 /* ============================================================================
    Project Imager — 3-Mode Semantic Theme Engine
    Themes: noir-pink (Black & Pink), blossom-light (White & Pink), system (Auto)

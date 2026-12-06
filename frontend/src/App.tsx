@@ -159,6 +159,9 @@ export default function App() {
   const [scanningDuplicates, setScanningDuplicates] = useState(false);
   const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[] | null>(null);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
+  const [activityProgress, setActivityProgress] = useState<{ label: string; percent: number | null } | null>(null);
+  const [activityElapsed, setActivityElapsed] = useState(0);
+  const [bootLoading, setBootLoading] = useState(true);
   const [finetuning, setFinetuning] = useState(false);
   const [inspectCell, setInspectCell] = useState<CellItem | null>(null);
   const [showExport, setShowExport] = useState(false);
@@ -360,8 +363,11 @@ export default function App() {
     if (initRan.current) return;
     initRan.current = true;
     (async () => {
+      setBootLoading(true);
+      setActivityProgress({ label: "Connecting to server & loading datasets...", percent: 25 });
       try {
         const [h, gpuCap] = await Promise.all([api.health(), detectBrowserGpuSupport()]);
+        setActivityProgress({ label: "Loading replicates...", percent: 60 });
         setBrowserGpuLabel(gpuCap.label);
         const bootId = h.persistence?.server_boot_id || "unknown";
         serverBootIdRef.current = bootId;
@@ -410,7 +416,12 @@ export default function App() {
           if (toRestore.length > 0) {
             setRestoringVault(true);
             const restoredNames: string[] = [];
-            for (const snap of toRestore) {
+            for (let ri = 0; ri < toRestore.length; ri++) {
+              const snap = toRestore[ri];
+              setActivityProgress({
+                label: `Restoring ${snap.replicateName} (${ri + 1}/${toRestore.length})...`,
+                percent: Math.round(((ri + 0.5) / toRestore.length) * 100),
+              });
               try {
                 await api.restoreReplicateSnapshot(snap.zipBlob, `${snap.replicateName}.zip`, true);
                 await updateVaultBootId(snap.nameKey, bootId);
@@ -453,6 +464,9 @@ export default function App() {
         }
       } catch (e) {
         notify(`Backend offline: ${String(e)}`);
+      } finally {
+        setBootLoading(false);
+        setActivityProgress(null);
       }
     })();
   }, []);
@@ -842,6 +856,7 @@ export default function App() {
     }
 
     setBatchProgress(`Uploading 0/${imageFiles.length} image(s)...`);
+    setActivityProgress({ label: `Uploading 0/${imageFiles.length} image(s)...`, percent: 5 });
     try {
       let targetRep = activeReplicate;
       if (!targetRep) {
@@ -859,7 +874,9 @@ export default function App() {
       for (let i = 0; i < imageFiles.length; i += CHUNK_SIZE) {
         const chunk = imageFiles.slice(i, i + CHUNK_SIZE);
         const end = Math.min(i + chunk.length, imageFiles.length);
+        const pct = Math.min(82, Math.max(8, Math.round((i / imageFiles.length) * 80)));
         setBatchProgress(`Uploading ${i + 1}-${end} of ${imageFiles.length} image(s)...`);
+        setActivityProgress({ label: `Uploading ${i + 1}-${end} of ${imageFiles.length} image(s)...`, percent: pct });
 
         let chunkRes = null;
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -886,6 +903,8 @@ export default function App() {
             allDuplicates.push(...chunkRes.duplicates);
           }
         }
+        const donePct = Math.min(85, Math.round((end / imageFiles.length) * 85));
+        setActivityProgress({ label: `Uploaded ${end}/${imageFiles.length} image(s)...`, percent: donePct });
       }
 
       await refreshReplicates();
@@ -893,6 +912,7 @@ export default function App() {
 
       // Immediately persist uploaded folder/images atomically to GitHub Cloud so refresh never loses them!
       setBatchProgress(`Securing ${totalUploaded} image(s) to Cloud...`);
+      setActivityProgress({ label: `Securing ${totalUploaded} image(s) to Cloud...`, percent: 92 });
       setSaveStatus("saving");
       try {
         const saved = await api.saveReplicatePersistent(targetRep.id);
@@ -900,6 +920,7 @@ export default function App() {
         if (saved.cloud_synced) {
           setSaveStatus("saved");
           setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+          setActivityProgress({ label: `Secured ${totalUploaded} image(s) to Cloud!`, percent: 100 });
           void snapshotReplicateToVault(targetRep.id, targetRep.name, saved.updated_at, true);
         } else {
           const vaultOk = await snapshotReplicateToVault(targetRep.id, targetRep.name, saved.updated_at);
@@ -919,6 +940,7 @@ export default function App() {
       notify(`Upload failed: ${String(e)}`);
     } finally {
       setBatchProgress(null);
+      setActivityProgress(null);
     }
   };
 
@@ -1036,10 +1058,16 @@ export default function App() {
     try {
       for (let i = 0; i < fields.length; i++) {
         const f = fields[i];
+        const pct = Math.max(5, Math.round((i / fields.length) * 100));
         setBatchProgress(`Batch ${i + 1}/${fields.length}: ${f.name}...`);
+        setActivityProgress({ label: `Analyzing ${i + 1}/${fields.length}: ${f.name}...`, percent: pct });
         const res = await analyzeOneField(f);
         setFields((prev) => prev.map((item) => (item.id === res.field.id ? res.field : item)));
         if (f.id === activeFieldId) setCells(res.cells);
+        setActivityProgress({
+          label: `Completed ${i + 1}/${fields.length}: ${f.name}`,
+          percent: Math.round(((i + 1) / fields.length) * 100),
+        });
       }
       scheduleAutoVaultSave(activeReplicate);
       notify(`Batch complete: analyzed ${fields.length} fields`);
@@ -1048,6 +1076,7 @@ export default function App() {
     } finally {
       setAnalyzing(false);
       setBatchProgress(null);
+      setActivityProgress(null);
     }
   };
 
@@ -1178,6 +1207,37 @@ export default function App() {
       setUpdatingApp(false);
     }
   };
+
+  const activeGlobalProgress: { label: string; percent: number | null } | null =
+    activityProgress ||
+    (batchProgress
+      ? { label: batchProgress, percent: null }
+      : restoringVault
+      ? { label: "Restoring saved progress from Browser Vault...", percent: null }
+      : analyzing
+      ? { label: `Analyzing ${activeField?.name || "field"}...`, percent: null }
+      : savingPersistent || saveStatus === "saving"
+      ? { label: cloudSyncEnabled ? "Syncing progress to GitHub Cloud..." : "Saving to Server & Browser Vault...", percent: null }
+      : scanningDuplicates
+      ? { label: "Scanning fields for duplicate or overlapping captures...", percent: null }
+      : finetuning
+      ? { label: "Fine-tuning AI classifier on verified cells...", percent: null }
+      : bootLoading
+      ? { label: "Loading workspace...", percent: null }
+      : null);
+
+  const isGlobalBusy = activeGlobalProgress !== null;
+  useEffect(() => {
+    if (!isGlobalBusy) {
+      setActivityElapsed(0);
+      return;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      setActivityElapsed(Math.floor((Date.now() - started) / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isGlobalBusy]);
 
   return (
     <div className="h-screen w-screen flex flex-col p-2.5 gap-2.5 pi-text overflow-hidden">
@@ -1335,6 +1395,32 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Global Live Progress Bar — always shows real progress % & elapsed time for any loading/saving/uploading */}
+      {activeGlobalProgress && (
+        <div className="shrink-0 px-3 py-1.5 rounded-xl pi-surface border border-pink-400/25 flex items-center gap-3 shadow-md">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-pink-400 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-medium mb-1">
+              <span className="truncate text-zinc-100">{activeGlobalProgress.label}</span>
+              <span className="shrink-0 font-mono text-pink-300">
+                {activeGlobalProgress.percent !== null ? `${activeGlobalProgress.percent}%` : "Working..."}
+                {activityElapsed > 0 ? ` • ${activityElapsed}s` : ""}
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+              {activeGlobalProgress.percent !== null ? (
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-400 to-cyan-400 transition-all duration-300 ease-out"
+                  style={{ width: `${Math.max(4, Math.min(100, activeGlobalProgress.percent))}%` }}
+                />
+              ) : (
+                <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-400 to-cyan-400 pi-progress-indeterminate" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Islands Workspace Body */}
       <div className="flex-1 flex min-h-0">
