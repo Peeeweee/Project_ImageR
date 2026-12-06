@@ -3,7 +3,7 @@
     "name": "MR2",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T05:11:22.289059+00:00",
+    "updated_at": "2026-12-06T05:11:43.492514+00:00",
     "total_cells": 496
   },
   "fields": [
@@ -2062,8 +2062,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
