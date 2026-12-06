@@ -81,4 +81,6 @@ class ExportRequest(BaseModel):
     scale_bar_um: float = Field(10.0, ge=1.0, le=500.0)
     scale_bar_color: str = "#ffffff"
     marker_scale: float = Field(1.0, ge=0.4, le=2.5)
+    crop_mode: str = Field("none", pattern="^(none|grid_fit|custom)$")
+    crop_rect: Optional[Dict[str, float]] = None
     field_ids: Optional[List[int]] = None

@@ -19,6 +19,8 @@ import type {
   CanvasTool,
   CategoryMeta,
   CellItem,
+  CropMode,
+  CropRect,
   FieldItem,
   FilterMode,
   GridROI,
@@ -141,6 +143,8 @@ export default function App() {
   const [scaleBarColor, setScaleBarColor] = useState<string>(() =>
     loadStoredJson<string>(STORAGE_KEYS.scaleBarColor, "#ffffff")
   );
+  const [cropMode, setCropMode] = useState<CropMode>("none");
+  const [cropRect, setCropRect] = useState<CropRect>({ x: 0.15, y: 0.15, width: 0.7, height: 0.7 });
   const [tool, setTool] = useState<CanvasTool>("select");
   const [addMarkerLabels, setAddMarkerLabels] = useState<string[]>(["normal", "size_normal"]);
   const [useCellpose, setUseCellpose] = useState(true);
@@ -1482,9 +1486,30 @@ export default function App() {
             scaleBarUm={scaleBarUm}
             scaleBarColor={scaleBarColor}
             pxPerUm={pxPerUm}
+            cropMode={cropMode}
+            cropRect={cropRect}
             tool={tool}
             addMarkerLabels={addMarkerLabels}
             onToolChange={setTool}
+            onCropModeChange={(m) => {
+              setCropMode(m);
+              if (m === "custom") {
+                if (activeField?.grid_roi) {
+                  const r = activeField.grid_roi;
+                  const mx = r.width * 0.15;
+                  const my = r.height * 0.15;
+                  const nx1 = Math.max(0, r.x - mx);
+                  const ny1 = Math.max(0, r.y - my);
+                  const nx2 = Math.min(1, r.x + r.width + mx);
+                  const ny2 = Math.min(1, r.y + r.height + my);
+                  setCropRect({ x: nx1, y: ny1, width: Math.max(0.15, nx2 - nx1), height: Math.max(0.15, ny2 - ny1) });
+                }
+                setTool("crop");
+              } else if (tool === "crop") {
+                setTool("select");
+              }
+            }}
+            onCropRectChange={setCropRect}
             onShowGridChange={setShowGrid}
             onToggleAddMarkerLabel={(id) =>
               setAddMarkerLabels((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -1554,6 +1579,8 @@ export default function App() {
                 scaleBarUm={scaleBarUm}
                 scaleBarColor={scaleBarColor}
                 pxPerUm={pxPerUm}
+                cropMode={cropMode}
+                cropRect={cropRect}
                 tool={tool}
                 addMarkerLabels={addMarkerLabels}
                 counts={activeField?.counts || {}}
@@ -1656,6 +1683,28 @@ export default function App() {
                 onShowScaleBarChange={setShowScaleBar}
                 onScaleBarUmChange={setScaleBarUm}
                 onScaleBarColorChange={setScaleBarColor}
+                onCropModeChange={(m) => {
+                  setCropMode(m);
+                  if (m === "custom") {
+                    if (activeField?.grid_roi) {
+                      const r = activeField.grid_roi;
+                      const mx = r.width * 0.15;
+                      const my = r.height * 0.15;
+                      const nx1 = Math.max(0, r.x - mx);
+                      const ny1 = Math.max(0, r.y - my);
+                      const nx2 = Math.min(1, r.x + r.width + mx);
+                      const ny2 = Math.min(1, r.y + r.height + my);
+                      setCropRect({ x: nx1, y: ny1, width: Math.max(0.15, nx2 - nx1), height: Math.max(0.15, ny2 - ny1) });
+                    }
+                    setTool("crop");
+                  } else if (tool === "crop") {
+                    setTool("select");
+                  }
+                }}
+                onResetCrop={() => {
+                  setCropMode("none");
+                  if (tool === "crop") setTool("select");
+                }}
                 onToggleAddMarkerLabel={(id) =>
                   setAddMarkerLabels((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
                 }
@@ -1711,6 +1760,8 @@ export default function App() {
           overlayStyle={overlayStyle}
           showLabels={showLabels}
           showGrid={showGrid}
+          cropMode={cropMode}
+          cropRect={cropRect}
           onClose={() => setShowExport(false)}
           onExport={(opts) =>
             api.exportReport({
@@ -1725,6 +1776,8 @@ export default function App() {
               scale_bar_um: scaleBarUm,
               scale_bar_color: scaleBarColor,
               marker_scale: markerScale,
+              crop_mode: opts.crop_mode,
+              crop_rect: opts.crop_rect,
             })
           }
         />

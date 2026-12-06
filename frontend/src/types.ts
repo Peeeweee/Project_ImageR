@@ -70,9 +70,17 @@ export interface CellItem {
   in_roi: boolean;
 }
 
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type CropMode = "none" | "grid_fit" | "custom";
 export type OverlayStyle = "imagej_dot" | "imagej_crosshair" | "outline" | "mask" | "bbox";
 export type FilterMode = "any" | "all";
-export type CanvasTool = "select" | "grid" | "add_marker";
+export type CanvasTool = "select" | "grid" | "add_marker" | "crop";
 export type ThemeMode = "noir-pink" | "blossom-light" | "mono-dark" | "mono-light" | "system";
 export type SensitivityMode = "strict" | "balanced" | "sensitive";
 export type VerifiedFilter = "all" | "verified" | "unverified";

@@ -491,34 +491,66 @@ def _render_annotated_image(field: Dict[str, Any], cells: List[Dict[str, Any]], 
     if req.overlay_style == "mask":
         img = cv2.addWeighted(overlay, 0.35, img, 0.65, 0)
 
-    # Burn clean publication-style calibrated µm scale bar into exported PNG (no box!)
-    if req.show_scale_bar:
-        grid_roi = field.get("grid_roi")
-        grid_cols = max(1, int(field.get("grid_cols", 4)))
-        if grid_roi and grid_roi.get("width"):
-            px_per_um = (float(grid_roi["width"]) * w) / (grid_cols * 50.0)
-            if px_per_um <= 0.2 or px_per_um >= 50.0:
-                px_per_um = 2.8
-        else:
+    # Compute physical px_per_um calibration BEFORE cropping so the scale bar stays 100% accurate!
+    grid_roi = field.get("grid_roi")
+    grid_cols = max(1, int(field.get("grid_cols", 4)))
+    if grid_roi and grid_roi.get("width"):
+        px_per_um = (float(grid_roi["width"]) * w) / (grid_cols * 50.0)
+        if px_per_um <= 0.2 or px_per_um >= 50.0:
             px_per_um = 2.8
+    else:
+        px_per_um = 2.8
 
+    # Apply non-destructive crop (Fit Grid or Custom Crop) while preserving markers & grid!
+    if req.crop_mode == "grid_fit" and grid_roi:
+        margin_x = float(grid_roi.get("width", 0.5)) * 0.12
+        margin_y = float(grid_roi.get("height", 0.5)) * 0.12
+        nx1 = max(0.0, float(grid_roi.get("x", 0.0)) - margin_x)
+        ny1 = max(0.0, float(grid_roi.get("y", 0.0)) - margin_y)
+        nx2 = min(1.0, float(grid_roi.get("x", 0.0)) + float(grid_roi.get("width", 1.0)) + margin_x)
+        ny2 = min(1.0, float(grid_roi.get("y", 0.0)) + float(grid_roi.get("height", 1.0)) + margin_y)
+        cx1, cy1, cx2, cy2 = int(round(nx1 * w)), int(round(ny1 * h)), int(round(nx2 * w)), int(round(ny2 * h))
+        if cx2 - cx1 >= 40 and cy2 - cy1 >= 40:
+            img = img[cy1:cy2, cx1:cx2].copy()
+    elif req.crop_mode == "custom" and req.crop_rect:
+        cr = req.crop_rect
+        nx1 = max(0.0, min(0.95, float(cr.get("x", 0.0))))
+        ny1 = max(0.0, min(0.95, float(cr.get("y", 0.0))))
+        nw = max(0.05, min(1.0 - nx1, float(cr.get("width", 1.0))))
+        nh = max(0.05, min(1.0 - ny1, float(cr.get("height", 1.0))))
+        cx1, cy1 = int(round(nx1 * w)), int(round(ny1 * h))
+        cx2, cy2 = int(round((nx1 + nw) * w)), int(round((ny1 + nh) * h))
+        if cx2 - cx1 >= 40 and cy2 - cy1 >= 40:
+            img = img[cy1:cy2, cx1:cx2].copy()
+
+    # Burn clean publication-style calibrated µm scale bar into bottom-right of the (possibly cropped) PNG!
+    if req.show_scale_bar:
+        ch, cw = img.shape[:2]
         um_val = int(req.scale_bar_um) if float(req.scale_bar_um).is_integer() else round(float(req.scale_bar_um), 1)
         label = f"{um_val}um"
         bar_px = max(18, int(round(float(req.scale_bar_um) * px_per_um)))
-        bar_h = max(4, int(round(w * 0.0045)))
-        pad_x = max(24, int(round(w * 0.032)))
-        pad_y = max(24, int(round(h * 0.032)))
-        fscale = max(0.55, w / 1750.0)
-        thickness = max(1, int(round(w / 700.0)))
+        # Clamp bar width if user chose a huge µm value on a very tight crop
+        max_bar_px = max(24, int(cw * 0.65))
+        if bar_px > max_bar_px:
+            bar_px = max_bar_px
+        ref_dim = max(320, min(cw, ch))
+        bar_h = max(3, int(round(ref_dim * 0.0055)))
+        pad_x = max(14, int(round(cw * 0.032)))
+        pad_y = max(14, int(round(ch * 0.032)))
+        fscale = max(0.42, min(1.1, ref_dim / 1450.0))
+        thickness = max(1, int(round(ref_dim / 650.0)))
         (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, fscale, thickness)
 
-        bar_x1 = max(0, w - bar_px - pad_x)
-        bar_y1 = max(0, h - bar_h - pad_y)
+        bar_x1 = max(8, cw - bar_px - pad_x)
+        bar_y1 = max(th + 10, ch - bar_h - pad_y)
         fg_bgr = _hex_to_bgr(req.scale_bar_color or "#ffffff")
 
-        tx = bar_x1 + (bar_px - tw) // 2
-        ty = bar_y1 - max(6, int(round(h * 0.006)))
+        tx = max(4, min(cw - tw - 4, bar_x1 + (bar_px - tw) // 2))
+        ty = bar_y1 - max(5, int(round(ch * 0.008)))
+        # Subtle shadow for crisp legibility on bright or dark cropped backgrounds
+        cv2.putText(img, label, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, fscale, (0, 0, 0), thickness + 2, cv2.LINE_AA)
         cv2.putText(img, label, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, fscale, fg_bgr, thickness, cv2.LINE_AA)
+        cv2.rectangle(img, (bar_x1 - 1, bar_y1 - 1), (bar_x1 + bar_px + 1, bar_y1 + bar_h + 1), (0, 0, 0), -1)
         cv2.rectangle(img, (bar_x1, bar_y1), (bar_x1 + bar_px, bar_y1 + bar_h), fg_bgr, -1)
 
     ok, encoded = cv2.imencode(".png", img)

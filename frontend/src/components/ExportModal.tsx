@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Download, X } from "lucide-react";
-import type { CategoryMeta, FilterMode, OverlayStyle } from "../types";
+import type { CategoryMeta, CropMode, CropRect, FilterMode, OverlayStyle } from "../types";
 
 interface Props {
   replicateId: number;
@@ -16,6 +16,8 @@ interface Props {
   overlayStyle: OverlayStyle;
   showLabels: boolean;
   showGrid: boolean;
+  cropMode: CropMode;
+  cropRect: CropRect;
   onClose: () => void;
   onExport: (opts: {
     format: "xlsx" | "docx" | "csv" | "json" | "png_zip" | "full_bundle";
@@ -23,6 +25,8 @@ interface Props {
     selected_categories: string[];
     include_total: boolean;
     show_grid: boolean;
+    crop_mode: CropMode;
+    crop_rect?: CropRect;
     all_replicates: boolean;
     field_ids?: number[];
   }) => Promise<void>;
@@ -38,6 +42,8 @@ export const ExportModal: React.FC<Props> = ({
   colors,
   activeFilters,
   showGrid,
+  cropMode,
+  cropRect,
   onClose,
   onExport,
 }) => {
@@ -50,6 +56,7 @@ export const ExportModal: React.FC<Props> = ({
   );
   const [includeTotal, setIncludeTotal] = useState(true);
   const [includeGrid, setIncludeGrid] = useState(showGrid);
+  const [applyCrop, setApplyCrop] = useState(cropMode !== "none");
   const [busy, setBusy] = useState(false);
 
   const toggle = (id: string) =>
@@ -58,12 +65,19 @@ export const ExportModal: React.FC<Props> = ({
   const run = async () => {
     setBusy(true);
     try {
+      const effectiveCropMode: CropMode = applyCrop
+        ? cropMode === "none"
+          ? "grid_fit"
+          : cropMode
+        : "none";
       await onExport({
         format,
         mode,
         selected_categories: mode === "whole" ? categories.map((c) => c.id) : selected,
         include_total: includeTotal,
         show_grid: includeGrid,
+        crop_mode: effectiveCropMode,
+        crop_rect: effectiveCropMode === "custom" ? cropRect : undefined,
         all_replicates: targetScope === "all_replicates",
         field_ids: targetScope === "this_field" && activeFieldId ? [activeFieldId] : undefined,
       });
@@ -261,6 +275,18 @@ export const ExportModal: React.FC<Props> = ({
               />
               Include <strong>Counting Grid Overlay</strong> in exported images
               {!includeGrid && <span className="text-[10px] text-amber-400">(Grid hidden)</span>}
+            </label>
+            <label className="flex items-center gap-2 text-xs pi-text-sub cursor-pointer">
+              <input
+                type="checkbox"
+                checked={applyCrop}
+                onChange={(e) => setApplyCrop(e.target.checked)}
+                className="accent-cyan-500"
+              />
+              Apply <strong>Image Crop</strong> in exported images
+              <span className="text-[10px] text-cyan-300">
+                ({applyCrop ? (cropMode === "custom" ? `Custom ${Math.round(cropRect.width * 100)}%×${Math.round(cropRect.height * 100)}%` : "Fit to Grid") : "Full Image"})
+              </span>
             </label>
           </div>
         </div>

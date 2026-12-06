@@ -1,4 +1,4 @@
-import type { CategoryMeta, CellItem, FieldItem, FilterMode, GridROI, MLTrainingStats, OverlayStyle, Replicate, SensitivityMode } from "./types";
+import type { CategoryMeta, CellItem, CropMode, CropRect, FieldItem, FilterMode, GridROI, MLTrainingStats, OverlayStyle, Replicate, SensitivityMode } from "./types";
 
 export interface DuplicateMatch {
   field_id: number;
@@ -339,6 +339,8 @@ export const api = {
     scale_bar_um?: number;
     scale_bar_color?: string;
     marker_scale: number;
+    crop_mode?: CropMode;
+    crop_rect?: CropRect | null;
   }) => {
     const res = await fetch(`${BASE}/export`, {
       method: "POST",

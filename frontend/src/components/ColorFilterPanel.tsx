@@ -3,6 +3,8 @@ import { Filter, Palette, RefreshCw, RotateCcw, SlidersHorizontal, Sparkles, Tra
 import type {
   CanvasTool,
   CategoryMeta,
+  CropMode,
+  CropRect,
   FilterMode,
   MLTrainingStats,
   OverlayStyle,
@@ -23,6 +25,8 @@ interface Props {
   scaleBarUm: number;
   scaleBarColor: string;
   pxPerUm: number;
+  cropMode: CropMode;
+  cropRect: CropRect;
   tool: CanvasTool;
   addMarkerLabels: string[];
   counts: Record<string, number>;
@@ -52,6 +56,8 @@ interface Props {
   onShowScaleBarChange: (v: boolean) => void;
   onScaleBarUmChange: (um: number) => void;
   onScaleBarColorChange: (hex: string) => void;
+  onCropModeChange: (m: CropMode) => void;
+  onResetCrop: () => void;
   onToggleAddMarkerLabel: (id: string) => void;
   onSensitivityChange: (s: SensitivityMode) => void;
   onSizeToleranceChange: (tol: number) => void;
@@ -83,6 +89,8 @@ export const ColorFilterPanel: React.FC<Props> = ({
   scaleBarUm,
   scaleBarColor,
   pxPerUm,
+  cropMode,
+  cropRect,
   tool,
   addMarkerLabels,
   counts,
@@ -112,6 +120,8 @@ export const ColorFilterPanel: React.FC<Props> = ({
   onShowScaleBarChange,
   onScaleBarUmChange,
   onScaleBarColorChange,
+  onCropModeChange,
+  onResetCrop,
   onToggleAddMarkerLabel,
   onSensitivityChange,
   onSizeToleranceChange,
@@ -278,6 +288,57 @@ export const ColorFilterPanel: React.FC<Props> = ({
                 <span className="pi-text-sub">{pxPerUm.toFixed(2)} px/µm</span>
               </div>
             </>
+          )}
+        </div>
+
+        {/* Non-Destructive Image Crop (Preview + Export with Adaptive Scale Bar) */}
+        <div className="pt-2 border-t pi-border space-y-2">
+          <div className="flex items-center justify-between text-xs pi-text-sub">
+            <span title="Crop out unnecessary microscope borders. Scale bar automatically adapts & stays calibrated in preview and exported PNGs!">
+              Crop Image
+            </span>
+            {cropMode !== "none" && (
+              <button
+                onClick={onResetCrop}
+                className="text-[10px] text-cyan-300 hover:underline font-medium"
+                title="Reset crop back to Full Image"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-full pi-elevated">
+            {(
+              [
+                ["none", "Full"],
+                ["grid_fit", "Fit Grid"],
+                ["custom", "Custom"],
+              ] as const
+            ).map(([m, lbl]) => (
+              <button
+                key={m}
+                onClick={() => onCropModeChange(m)}
+                className={`py-0.5 rounded-full text-[10px] font-medium transition-all ${
+                  cropMode === m
+                    ? m === "none"
+                      ? "pi-pill-soft font-semibold"
+                      : "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50 font-semibold"
+                    : "pi-text-muted hover:pi-text"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+          {cropMode !== "none" && (
+            <div className="text-[10px] font-mono pi-text-muted flex items-center justify-between px-0.5">
+              <span>{cropMode === "grid_fit" ? "Auto-fits 4×4 grid (+12%)" : "Drag cyan corners on canvas"}</span>
+              {cropMode === "custom" && (
+                <span className="text-cyan-300">
+                  {Math.round(cropRect.width * 100)}%×{Math.round(cropRect.height * 100)}%
+                </span>
+              )}
+            </div>
           )}
         </div>
       </div>

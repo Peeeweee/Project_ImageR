@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Crosshair, EyeOff, Grid3X3, Loader2, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
+import { Crop, Crosshair, EyeOff, Grid3X3, Loader2, Lock, Maximize2, MousePointer2, PlusCircle, RotateCw, Save, Unlock, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../api";
-import type { CanvasTool, CellItem, FieldItem, FilterMode, GridROI, OverlayStyle, VerifiedFilter } from "../types";
+import type { CanvasTool, CellItem, CropMode, CropRect, FieldItem, FilterMode, GridROI, OverlayStyle, VerifiedFilter } from "../types";
 
 interface Props {
   field: FieldItem | null;
@@ -19,9 +19,13 @@ interface Props {
   scaleBarUm: number;
   scaleBarColor: string;
   pxPerUm?: number;
+  cropMode: CropMode;
+  cropRect: CropRect;
   tool: CanvasTool;
   addMarkerLabels: string[];
   onToolChange: (t: CanvasTool) => void;
+  onCropModeChange: (m: CropMode) => void;
+  onCropRectChange: (r: CropRect) => void;
   onShowGridChange: (v: boolean) => void;
   onToggleAddMarkerLabel: (id: string) => void;
   onSetAddMarkerLabels: (ids: string[]) => void;
@@ -124,9 +128,13 @@ export const CanvasViewer: React.FC<Props> = ({
   scaleBarUm,
   scaleBarColor,
   pxPerUm = 2.8,
+  cropMode,
+  cropRect,
   tool,
   addMarkerLabels,
   onToolChange,
+  onCropModeChange,
+  onCropRectChange,
   onShowGridChange,
   onToggleAddMarkerLabel,
   onSetAddMarkerLabels,
@@ -182,11 +190,24 @@ export const CanvasViewer: React.FC<Props> = ({
   };
 
   const dragState = useRef<{
-    mode: "none" | "pan" | "move_grid" | "resize_tl" | "resize_tr" | "resize_bl" | "resize_br";
+    mode:
+      | "none"
+      | "pan"
+      | "move_grid"
+      | "resize_tl"
+      | "resize_tr"
+      | "resize_bl"
+      | "resize_br"
+      | "move_crop"
+      | "crop_tl"
+      | "crop_tr"
+      | "crop_bl"
+      | "crop_br";
     startX: number;
     startY: number;
     origPan: { x: number; y: number };
     origRoi: GridROI;
+    origCrop: CropRect;
     dirtyGrid: boolean;
   }>({
     mode: "none",
@@ -194,6 +215,7 @@ export const CanvasViewer: React.FC<Props> = ({
     startY: 0,
     origPan: { x: 0, y: 0 },
     origRoi: roi,
+    origCrop: cropRect,
     dirtyGrid: false,
   });
 
@@ -478,35 +500,101 @@ export const CanvasViewer: React.FC<Props> = ({
       }
     }
 
-    // 3. Draw Clean Publication-Style Scale Bar (µm) — zero background box, exact journal style
+    // Compute active crop rectangle in full-image pixel coords
+    let cropX = 0;
+    let cropY = 0;
+    let cropW = W;
+    let cropH = H;
+    if (cropMode === "grid_fit") {
+      const mx = roi.width * 0.12;
+      const my = roi.height * 0.12;
+      const nx1 = Math.max(0, roi.x - mx);
+      const ny1 = Math.max(0, roi.y - my);
+      const nx2 = Math.min(1, roi.x + roi.width + mx);
+      const ny2 = Math.min(1, roi.y + roi.height + my);
+      cropX = nx1 * W;
+      cropY = ny1 * H;
+      cropW = Math.max(40, (nx2 - nx1) * W);
+      cropH = Math.max(40, (ny2 - ny1) * H);
+    } else if (cropMode === "custom") {
+      cropX = cropRect.x * W;
+      cropY = cropRect.y * H;
+      cropW = Math.max(40, cropRect.width * W);
+      cropH = Math.max(40, cropRect.height * H);
+    }
+
+    // 2.5. Draw Non-Destructive Crop Mask & Interactive Handles
+    if (cropMode !== "none") {
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+      // Top, bottom, left, right dimmed bars outside crop box
+      ctx.fillRect(0, 0, W, cropY);
+      ctx.fillRect(0, cropY + cropH, W, H - (cropY + cropH));
+      ctx.fillRect(0, cropY, cropX, cropH);
+      ctx.fillRect(cropX + cropW, cropY, W - (cropX + cropW), cropH);
+
+      ctx.strokeStyle = tool === "crop" ? "#22d3ee" : "rgba(34, 211, 238, 0.85)";
+      ctx.lineWidth = 2.2 * invZ;
+      ctx.setLineDash([8 * invZ, 5 * invZ]);
+      ctx.strokeRect(cropX, cropY, cropW, cropH);
+      ctx.setLineDash([]);
+
+      if (tool === "crop" || cropMode === "custom") {
+        const hs = 9 * invZ;
+        ctx.fillStyle = "#22d3ee";
+        ctx.strokeStyle = "#09090b";
+        ctx.lineWidth = 1.5 * invZ;
+        for (const [hx, hy] of [
+          [cropX, cropY],
+          [cropX + cropW, cropY],
+          [cropX, cropY + cropH],
+          [cropX + cropW, cropY + cropH],
+        ]) {
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+          ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 3. Draw Clean Publication-Style Scale Bar (µm) — reactive to active crop box & 100% calibrated!
     if (showScaleBar && img) {
       const gridWpx = roi.width * W;
       const gridUm = Math.max(1, gridCols) * 50.0; // ISO Improved Neubauer: 50 µm per sub-square
       const pxPerUmLocal = gridWpx > 10 ? gridWpx / gridUm : 2.8;
-      const barPx = Math.max(18, scaleBarUm * pxPerUmLocal);
-      const barH = Math.max(4, W * 0.0045);
-      const padX = Math.max(24, W * 0.032);
-      const padY = Math.max(24, H * 0.032);
+      const maxBarPx = Math.max(24, cropW * 0.65);
+      const barPx = Math.min(maxBarPx, Math.max(18, scaleBarUm * pxPerUmLocal));
+      const refDim = Math.max(320, Math.min(cropW, cropH));
+      const barH = Math.max(3, refDim * 0.0055);
+      const padX = Math.max(14, cropW * 0.032);
+      const padY = Math.max(14, cropH * 0.032);
       const label = `${scaleBarUm}µm`;
-      const fontPx = Math.max(15, Math.round(W * 0.018));
+      const fontPx = Math.max(12, Math.round(refDim * 0.02));
 
-      const barX = W - barPx - padX;
-      const barY = H - barH - padY;
+      const barX = cropX + Math.max(8, cropW - barPx - padX);
+      const barY = cropY + Math.max(fontPx + 10, cropH - barH - padY);
       const fg = scaleBarColor || "#ffffff";
 
       ctx.font = `600 ${fontPx}px "Plus Jakarta Sans", Arial, sans-serif`;
-      ctx.fillStyle = fg;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
-      ctx.fillText(label, barX + barPx / 2, barY - Math.max(4, H * 0.005));
+      ctx.lineWidth = Math.max(2, fontPx * 0.14);
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      const labelY = barY - Math.max(4, cropH * 0.006);
+      ctx.strokeText(label, barX + barPx / 2, labelY);
+      ctx.fillStyle = fg;
+      ctx.fillText(label, barX + barPx / 2, labelY);
 
+      ctx.fillStyle = "rgba(0,0,0,0.8)";
+      ctx.fillRect(barX - 1, barY - 1, barPx + 2, barH + 2);
+      ctx.fillStyle = fg;
       ctx.fillRect(barX, barY, barPx, barH);
       ctx.textAlign = "start";
       ctx.textBaseline = "alphabetic";
     }
 
     ctx.restore();
-  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, verifiedFilter, hoveredCell, overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor, tool, gridLocked]);
+  }, [imgLoaded, canvasTick, field, cells, zoom, pan, roi, gridRows, gridCols, colors, activeFilters, filterMode, verifiedFilter, hoveredCell, overlayStyle, markerScale, showLabels, showGrid, showScaleBar, scaleBarUm, scaleBarColor, cropMode, cropRect, tool, gridLocked]);
 
   // Number-key hotkeys (1-9, 0) for ultra-fast Manual Label switching!
   useEffect(() => {
@@ -601,6 +689,32 @@ export const CanvasViewer: React.FC<Props> = ({
       return;
     }
 
+    if (tool === "crop" && e.button === 0) {
+      const cx0 = cropRect.x * W;
+      const cy0 = cropRect.y * H;
+      const cw0 = cropRect.width * W;
+      const ch0 = cropRect.height * H;
+      const tol = 26 / zoom;
+      const cropCorners: [typeof dragState.current.mode, number, number][] = [
+        ["crop_tl", cx0, cy0],
+        ["crop_tr", cx0 + cw0, cy0],
+        ["crop_bl", cx0, cy0 + ch0],
+        ["crop_br", cx0 + cw0, cy0 + ch0],
+      ];
+      for (const [mode, hx, hy] of cropCorners) {
+        if (Math.hypot(ix - hx, iy - hy) < tol) {
+          if (cropMode !== "custom") onCropModeChange("custom");
+          dragState.current = { mode, startX: ix, startY: iy, origPan: pan, origRoi: { ...roi }, origCrop: { ...cropRect }, dirtyGrid: false };
+          return;
+        }
+      }
+      if (ix >= cx0 && ix <= cx0 + cw0 && iy >= cy0 && iy <= cy0 + ch0) {
+        if (cropMode !== "custom") onCropModeChange("custom");
+        dragState.current = { mode: "move_crop", startX: ix, startY: iy, origPan: pan, origRoi: { ...roi }, origCrop: { ...cropRect }, dirtyGrid: false };
+        return;
+      }
+    }
+
     if (tool === "grid" && !gridLocked && e.button === 0) {
       const rx = roi.x * W;
       const ry = roi.y * H;
@@ -615,12 +729,12 @@ export const CanvasViewer: React.FC<Props> = ({
       ];
       for (const [mode, cx, cy] of corners) {
         if (Math.hypot(ix - cx, iy - cy) < tol) {
-          dragState.current = { mode, startX: ix, startY: iy, origPan: pan, origRoi: { ...roi }, dirtyGrid: false };
+          dragState.current = { mode, startX: ix, startY: iy, origPan: pan, origRoi: { ...roi }, origCrop: { ...cropRect }, dirtyGrid: false };
           return;
         }
       }
       if (ix >= rx && ix <= rx + rw && iy >= ry && iy <= ry + rh) {
-        dragState.current = { mode: "move_grid", startX: ix, startY: iy, origPan: pan, origRoi: { ...roi }, dirtyGrid: false };
+        dragState.current = { mode: "move_grid", startX: ix, startY: iy, origPan: pan, origRoi: { ...roi }, origCrop: { ...cropRect }, dirtyGrid: false };
         return;
       }
     }
@@ -633,7 +747,7 @@ export const CanvasViewer: React.FC<Props> = ({
       }
     }
 
-    dragState.current = { mode: "pan", startX: e.clientX, startY: e.clientY, origPan: { ...pan }, origRoi: roi, dirtyGrid: false };
+    dragState.current = { mode: "pan", startX: e.clientX, startY: e.clientY, origPan: { ...pan }, origRoi: roi, origCrop: { ...cropRect }, dirtyGrid: false };
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
@@ -668,6 +782,45 @@ export const CanvasViewer: React.FC<Props> = ({
     const H = imgRef.current.naturalHeight;
     const dx = (ix - st.startX) / W;
     const dy = (iy - st.startY) / H;
+
+    if (st.mode.startsWith("crop_") || st.mode === "move_crop") {
+      const oc = st.origCrop;
+      if (st.mode === "move_crop") {
+        onCropRectChange({
+          ...oc,
+          x: Math.max(0, Math.min(1 - oc.width, oc.x + dx)),
+          y: Math.max(0, Math.min(1 - oc.height, oc.y + dy)),
+        });
+      } else if (st.mode === "crop_br") {
+        onCropRectChange({
+          ...oc,
+          width: Math.max(0.1, Math.min(1 - oc.x, oc.width + dx)),
+          height: Math.max(0.1, Math.min(1 - oc.y, oc.height + dy)),
+        });
+      } else if (st.mode === "crop_tl") {
+        const nx = Math.max(0, Math.min(oc.x + oc.width - 0.1, oc.x + dx));
+        const ny = Math.max(0, Math.min(oc.y + oc.height - 0.1, oc.y + dy));
+        onCropRectChange({ x: nx, y: ny, width: oc.x + oc.width - nx, height: oc.y + oc.height - ny });
+      } else if (st.mode === "crop_tr") {
+        const ny = Math.max(0, Math.min(oc.y + oc.height - 0.1, oc.y + dy));
+        onCropRectChange({
+          x: oc.x,
+          y: ny,
+          width: Math.max(0.1, Math.min(1 - oc.x, oc.width + dx)),
+          height: oc.y + oc.height - ny,
+        });
+      } else if (st.mode === "crop_bl") {
+        const nx = Math.max(0, Math.min(oc.x + oc.width - 0.1, oc.x + dx));
+        onCropRectChange({
+          x: nx,
+          y: oc.y,
+          width: oc.x + oc.width - nx,
+          height: Math.max(0.1, Math.min(1 - oc.y, oc.height + dy)),
+        });
+      }
+      return;
+    }
+
     st.dirtyGrid = true;
 
     if (st.mode === "move_grid") {
@@ -778,6 +931,22 @@ export const CanvasViewer: React.FC<Props> = ({
             >
               <PlusCircle className="w-3.5 h-3.5" />
               Manual Label
+            </button>
+            <button
+              onClick={() => {
+                if (tool === "crop") {
+                  onToolChange("select");
+                } else {
+                  if (cropMode === "none") onCropModeChange("custom");
+                  onToolChange("crop");
+                }
+              }}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all ${tool === "crop" || cropMode !== "none" ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50 font-semibold" : "pi-text-sub hover:pi-text hover:bg-[var(--surface-hover)]"
+                }`}
+              title="Crop Image: Drag cyan corners to remove unnecessary borders (scale bar adapts automatically & applies to export!)"
+            >
+              <Crop className="w-3.5 h-3.5" />
+              Crop
             </button>
           </div>
           <button
