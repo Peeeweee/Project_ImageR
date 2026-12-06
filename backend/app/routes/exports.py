@@ -44,11 +44,26 @@ def _cell_matches_filter(cell_labels: List[str], active_cols: List[str], filter_
     if not active_cols:
         return True
     s = set(cell_labels)
-    if any(lbl in db.ABNORMAL_TRAIT_IDS for lbl in s):
-        s.add("abnormal_cells")
+    abn_labels = {lbl for lbl in s if lbl in db.ABNORMAL_TRAIT_IDS}
+    is_abnormal = len(abn_labels) > 0
+
+    # If user explicitly filtered by size_normal alone (without other filters), match cells carrying size_normal
+    if active_cols == ["size_normal"]:
+        return "size_normal" in s
+
+    if not is_abnormal:
+        return ("normal" in active_cols) or ("size_normal" in active_cols and "size_normal" in s)
+
+    abn_set = set(abn_labels)
+    abn_set.add("abnormal_cells")
+    if "size_normal" in s:
+        abn_set.add("size_normal")
+    checked = [c for c in active_cols if c != "normal"]
+    if not checked:
+        return False
     if filter_mode == "all":
-        return all(c in s for c in active_cols)
-    return any(c in s for c in active_cols)
+        return all(c in abn_set for c in checked)
+    return any(c in abn_set for c in checked)
 
 
 def _export_xlsx(rep: Dict[str, Any], fields: List[Dict[str, Any]], req: ExportRequest) -> io.BytesIO:
@@ -346,7 +361,14 @@ LABEL_PRIORITY = [
 
 
 def _pick_primary_label(labels: List[str], active_cols: List[str], selective: bool) -> str:
-    pool = [l for l in labels if l in active_cols] if selective else labels
+    expanded = set(labels)
+    if any(lbl in db.ABNORMAL_TRAIT_IDS for lbl in expanded):
+        expanded.add("abnormal_cells")
+    pool = [l for l in expanded if l in active_cols] if selective else list(expanded)
+    # In selective mode, if user explicitly filtered by specific traits (excluding "normal"),
+    # never let "normal" override the chosen filter color.
+    if selective and "size_normal" in pool and "normal" not in active_cols:
+        return "size_normal"
     for p in LABEL_PRIORITY:
         if p in pool:
             return p
@@ -444,13 +466,15 @@ def _render_annotated_image(field: Dict[str, Any], cells: List[Dict[str, Any]], 
             x1, y1, x2, y2 = [int(v) for v in cell["bbox"]]
             cv2.rectangle(img, (x1, y1), (x2, y2), bgr, 2)
         elif req.overlay_style == "imagej_crosshair":
-            arm = max(4, int(6.5 * res_factor))
-            cv2.line(img, (cx - arm, cy), (cx + arm, cy), (255, 255, 255), 1, cv2.LINE_AA)
-            cv2.line(img, (cx, cy - arm), (cx, cy + arm), (255, 255, 255), 1, cv2.LINE_AA)
+            arm = max(5, int(7.0 * res_factor))
+            cv2.line(img, (cx - arm, cy), (cx + arm, cy), (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.line(img, (cx, cy - arm), (cx, cy + arm), (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.line(img, (cx - arm, cy), (cx + arm, cy), bgr, 1, cv2.LINE_AA)
+            cv2.line(img, (cx, cy - arm), (cx, cy + arm), bgr, 1, cv2.LINE_AA)
         else:
-            # Exact ImageJ Point Tool style matching live preview 1-to-1
+            # Exact ImageJ Point Tool style matching live preview 1-to-1 with crisp filter color
             arm = max(4, int(6.5 * res_factor))
-            dot_r = max(2, int(3.0 * res_factor))
+            dot_r = max(3, int(3.8 * res_factor))
             cv2.line(img, (cx - arm, cy), (cx + arm, cy), (255, 255, 255), 1, cv2.LINE_AA)
             cv2.line(img, (cx, cy - arm), (cx, cy + arm), (255, 255, 255), 1, cv2.LINE_AA)
             cv2.circle(img, (cx, cy), dot_r, bgr, -1, cv2.LINE_AA)
@@ -458,17 +482,11 @@ def _render_annotated_image(field: Dict[str, Any], cells: List[Dict[str, Any]], 
 
         if req.show_labels:
             num_txt = str(shown_idx if req.mode == "selective" else cell["cell_index"])
-            fscale = 0.42 * res_factor
-            cv2.putText(
-                img,
-                num_txt,
-                (cx + int(5 * res_factor), cy + int(11 * res_factor)),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                fscale,
-                bgr,
-                1,
-                cv2.LINE_AA,
-            )
+            fscale = 0.44 * res_factor
+            tx = cx + int(5 * res_factor)
+            ty = cy + int(11 * res_factor)
+            cv2.putText(img, num_txt, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, fscale, (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.putText(img, num_txt, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, fscale, bgr, 1, cv2.LINE_AA)
 
     if req.overlay_style == "mask":
         img = cv2.addWeighted(overlay, 0.35, img, 0.65, 0)
