@@ -3,7 +3,7 @@
     "name": "MR2",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T05:12:07.781216+00:00",
+    "updated_at": "2026-12-06T05:12:21.087971+00:00",
     "total_cells": 498
   },
   "fields": [
@@ -4145,8 +4145,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "teardrop_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4225,8 +4225,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4265,8 +4265,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4305,8 +4305,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4465,8 +4465,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4505,8 +4505,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4545,8 +4545,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -4585,8 +4585,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
