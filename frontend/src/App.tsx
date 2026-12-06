@@ -155,6 +155,7 @@ export default function App() {
   const [restoringVault, setRestoringVault] = useState<boolean>(false);
   const serverBootIdRef = useRef<string>("unknown");
   const autoVaultTimerRef = useRef<number | null>(null);
+  const lastVaultAtRef = useRef<number>(0);
   const [scanningDuplicates, setScanningDuplicates] = useState(false);
   const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[] | null>(null);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
@@ -276,7 +277,8 @@ export default function App() {
   const snapshotReplicateToVault = async (
     repId: number,
     repName: string,
-    overrideSavedAt?: string
+    overrideSavedAt?: string,
+    silent = false
   ): Promise<boolean> => {
     try {
       const [det, blob] = await Promise.all([
@@ -294,8 +296,11 @@ export default function App() {
         totalCells,
         zipBlob: blob,
       });
-      setSaveStatus("saved");
-      setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      lastVaultAtRef.current = Date.now();
+      if (!silent) {
+        setSaveStatus("saved");
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      }
       return true;
     } catch {
       return false;
@@ -313,12 +318,31 @@ export default function App() {
     const repName = target.name;
     autoVaultTimerRef.current = window.setTimeout(async () => {
       autoVaultTimerRef.current = null;
-      setSaveStatus("saving");
-      const ok = await snapshotReplicateToVault(repId, repName);
-      if (!ok) {
-        setSaveStatus("unsaved");
+      if (cloudSyncEnabled) {
+        // Fast cloud auto-save (~0.4s) without blocking on a 20MB zip download every click
+        setSaveStatus("saving");
+        try {
+          const saved = await api.saveReplicatePersistent(repId);
+          if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
+          setSaveStatus(saved.cloud_synced ? "saved" : "unsaved");
+          if (saved.cloud_synced) {
+            setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+          }
+          // Silently refresh Browser Vault zip in the background at most every 30s
+          if (Date.now() - lastVaultAtRef.current > 30000) {
+            void snapshotReplicateToVault(repId, repName, saved.updated_at, true);
+          }
+        } catch {
+          setSaveStatus("unsaved");
+        }
+      } else {
+        setSaveStatus("saving");
+        const ok = await snapshotReplicateToVault(repId, repName);
+        if (!ok) {
+          setSaveStatus("unsaved");
+        }
       }
-    }, 2200);
+    }, 1800);
   };
 
   useEffect(() => {
@@ -610,21 +634,24 @@ export default function App() {
     try {
       const saved = await api.saveReplicatePersistent(activeReplicate.id);
       if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
-      const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
       await refreshReplicates();
       const cellsLabel = saved.cells_saved != null ? `, ${saved.cells_saved} RBCs` : "";
-      if (saved.cloud_synced || vaultOk) {
+      if (saved.cloud_synced) {
         setSaveStatus("saved");
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+        notify(`Saved to Cloud (${saved.fields_saved} fields${cellsLabel})`);
+        // Refresh Browser Vault backup silently in background so Save finishes in <1s!
+        void snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at, true);
       } else {
-        setSaveStatus("unsaved");
-      }
-      if (saved.cloud_synced) {
-        notify(`Saved & synced to Cloud + Browser (${saved.fields_saved} fields${cellsLabel})`);
-      } else if (vaultOk) {
-        notify(`Saved to Server + Browser Vault (${saved.fields_saved} fields${cellsLabel}) — safe across refreshes!`);
-      } else {
-        notify(saved.message);
+        const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
+        if (vaultOk) {
+          setSaveStatus("saved");
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+          notify(`Saved to Server + Browser Vault (${saved.fields_saved} fields${cellsLabel}) — safe across refreshes!`);
+        } else {
+          setSaveStatus("unsaved");
+          notify(saved.message);
+        }
       }
     } catch (e) {
       setSaveStatus("unsaved");
@@ -650,21 +677,24 @@ export default function App() {
       }
       const saved = await api.saveReplicatePersistent(activeReplicate.id);
       if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
-      const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
       await refreshReplicates();
       const cellsLabel = saved.cells_saved != null ? `, ${saved.cells_saved} RBCs` : "";
-      if (saved.cloud_synced || vaultOk) {
+      if (saved.cloud_synced) {
         setSaveStatus("saved");
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+        notify(`Saved to Cloud (${saved.fields_saved} fields${cellsLabel})`);
+        // Refresh Browser Vault backup silently in background so Save finishes in <1s!
+        void snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at, true);
       } else {
-        setSaveStatus("unsaved");
-      }
-      if (saved.cloud_synced) {
-        notify(`Saved & synced to Cloud + Browser (${saved.fields_saved} fields${cellsLabel})`);
-      } else if (vaultOk) {
-        notify(`Saved to Server + Browser Vault (${saved.fields_saved} fields${cellsLabel}) — safe across refreshes!`);
-      } else {
-        notify(saved.message);
+        const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
+        if (vaultOk) {
+          setSaveStatus("saved");
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+          notify(`Saved to Server + Browser Vault (${saved.fields_saved} fields${cellsLabel}) — safe across refreshes!`);
+        } else {
+          setSaveStatus("unsaved");
+          notify(saved.message);
+        }
       }
     } catch (e) {
       setSaveStatus("unsaved");
@@ -798,7 +828,20 @@ export default function App() {
   };
 
   const handleUploadFiles = async (files: File[]) => {
-    setBatchProgress(`Uploading ${files.length} image(s)...`);
+    const validExts = new Set([".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"]);
+    const imageFiles = files
+      .filter((f) => {
+        const dot = f.name.lastIndexOf(".");
+        return dot >= 0 && validExts.has(f.name.slice(dot).toLowerCase());
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+
+    if (imageFiles.length === 0) {
+      notify("No supported image files found (.jpg, .png, .tif, .bmp, .webp)");
+      return;
+    }
+
+    setBatchProgress(`Uploading 0/${imageFiles.length} image(s)...`);
     try {
       let targetRep = activeReplicate;
       if (!targetRep) {
@@ -806,44 +849,71 @@ export default function App() {
         targetRep = replicate;
         setActiveReplicate(replicate);
       }
-      let res;
-      try {
-        res = await api.uploadFields(targetRep.id, files, targetRep.grid_rows, targetRep.grid_cols);
-      } catch (err) {
-        // If activeReplicate was deleted/stale on server, auto-create a fresh replicate and upload cleanly!
-        if (String(err).includes("Replicate not found")) {
-          const { replicate } = await api.createReplicate("REPLICATE 1", 4, 4);
-          targetRep = replicate;
-          setActiveReplicate(replicate);
-          res = await api.uploadFields(targetRep.id, files, targetRep.grid_rows, targetRep.grid_cols);
-        } else {
-          throw err;
+
+      // Chunked upload (3 images per request) with automatic retry so large folders never timeout or OOM Render!
+      const CHUNK_SIZE = 3;
+      let totalUploaded = 0;
+      let firstNewId: number | undefined;
+      const allDuplicates: DuplicateMatch[] = [];
+
+      for (let i = 0; i < imageFiles.length; i += CHUNK_SIZE) {
+        const chunk = imageFiles.slice(i, i + CHUNK_SIZE);
+        const end = Math.min(i + chunk.length, imageFiles.length);
+        setBatchProgress(`Uploading ${i + 1}-${end} of ${imageFiles.length} image(s)...`);
+
+        let chunkRes = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            chunkRes = await api.uploadFields(targetRep.id, chunk, targetRep.grid_rows, targetRep.grid_cols);
+            break;
+          } catch (err) {
+            if (String(err).includes("Replicate not found")) {
+              const { replicate } = await api.createReplicate("REPLICATE 1", 4, 4);
+              targetRep = replicate;
+              setActiveReplicate(replicate);
+              continue;
+            }
+            if (attempt === 1) throw err;
+            await new Promise((r) => window.setTimeout(r, 900));
+          }
+        }
+        if (chunkRes) {
+          totalUploaded += chunkRes.count;
+          if (firstNewId === undefined && chunkRes.uploaded.length > 0) {
+            firstNewId = chunkRes.uploaded[0].id;
+          }
+          if (chunkRes.duplicates?.length) {
+            allDuplicates.push(...chunkRes.duplicates);
+          }
         }
       }
+
       await refreshReplicates();
-      const firstNewId = res.uploaded.length > 0 ? res.uploaded[0].id : undefined;
       await loadReplicate(targetRep.id, firstNewId);
-      // Immediately persist uploaded folder/images to Cloud + Browser Vault so refresh never loses them!
-      setBatchProgress(`Syncing ${res.count} image(s) to Cloud & Vault...`);
+
+      // Immediately persist uploaded folder/images atomically to GitHub Cloud so refresh never loses them!
+      setBatchProgress(`Securing ${totalUploaded} image(s) to Cloud...`);
       setSaveStatus("saving");
       try {
         const saved = await api.saveReplicatePersistent(targetRep.id);
         if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
-        const vaultOk = await snapshotReplicateToVault(targetRep.id, targetRep.name, saved.updated_at);
-        if (saved.cloud_synced || vaultOk) {
+        if (saved.cloud_synced) {
           setSaveStatus("saved");
           setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+          void snapshotReplicateToVault(targetRep.id, targetRep.name, saved.updated_at, true);
         } else {
-          setSaveStatus("unsaved");
+          const vaultOk = await snapshotReplicateToVault(targetRep.id, targetRep.name, saved.updated_at);
+          setSaveStatus(vaultOk ? "saved" : "unsaved");
         }
       } catch {
         setSaveStatus("unsaved");
       }
-      if (res.duplicates && res.duplicates.length > 0) {
-        setDuplicateMatches(res.duplicates);
-        notify(`Warning: ${res.duplicates.length} duplicate/overlapping specimen(s) detected!`);
+
+      if (allDuplicates.length > 0) {
+        setDuplicateMatches(allDuplicates);
+        notify(`Uploaded ${totalUploaded} image(s) — warning: ${allDuplicates.length} duplicate(s) detected!`);
       } else {
-        notify(`Uploaded & saved ${res.count} unique field image(s) to Cloud!`);
+        notify(`Uploaded & secured ${totalUploaded} image(s) to Cloud!`);
       }
     } catch (e) {
       notify(`Upload failed: ${String(e)}`);

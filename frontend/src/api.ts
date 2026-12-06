@@ -19,21 +19,28 @@ export interface DuplicateMatch {
 
 const BASE = "/api";
 
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache",
-      ...(init?.headers || {}),
-    },
-  });
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(txt || `HTTP ${res.status}`);
+async function req<T>(path: string, init?: RequestInit, timeoutMs = 45000): Promise<T> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      ...init,
+      signal: init?.signal ?? controller.signal,
+      cache: "no-store",
+      headers: {
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache",
+        ...(init?.headers || {}),
+      },
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(txt || `HTTP ${res.status}`);
+    }
+    return (await res.json()) as T;
+  } finally {
+    window.clearTimeout(timer);
   }
-  return res.json() as Promise<T>;
 }
 
 export const api = {
@@ -85,17 +92,25 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
 
-  saveReplicatePersistent: (id: number) =>
-    req<{
-      saved: boolean;
-      replicate: string;
-      fields_saved: number;
-      cells_saved?: number;
-      updated_at?: string;
-      cloud_synced: boolean;
-      server_boot_id?: string;
-      message: string;
-    }>(`/replicates/${id}/save-persistent`, { method: "POST" }),
+  saveReplicatePersistent: async (id: number) => {
+    const call = () =>
+      req<{
+        saved: boolean;
+        replicate: string;
+        fields_saved: number;
+        cells_saved?: number;
+        updated_at?: string;
+        cloud_synced: boolean;
+        server_boot_id?: string;
+        message: string;
+      }>(`/replicates/${id}/save-persistent`, { method: "POST" }, 30000);
+    try {
+      return await call();
+    } catch {
+      await new Promise((r) => window.setTimeout(r, 900));
+      return await call();
+    }
+  },
 
   saveAllReplicatesPersistent: () =>
     req<{
@@ -107,12 +122,19 @@ export const api = {
     }>("/replicates/save-all-persistent", { method: "POST" }),
 
   fetchReplicateBackupBlob: async (replicateId: number): Promise<Blob> => {
-    const res = await fetch(`${BASE}/replicates/${replicateId}/backup`, {
-      method: "GET",
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(await res.text());
-    return res.blob();
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 35000);
+    try {
+      const res = await fetch(`${BASE}/replicates/${replicateId}/backup`, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return await res.blob();
+    } finally {
+      window.clearTimeout(timer);
+    }
   },
 
   restoreReplicateSnapshot: async (blob: Blob, filename = "snapshot.zip", overwrite = true) => {

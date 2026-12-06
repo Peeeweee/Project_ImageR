@@ -33,6 +33,10 @@ SERVER_BOOT_ID = uuid.uuid4().hex[:12]
 _sync_lock = threading.Lock()
 _gh_push_lock = threading.Lock()
 _sync_timers: Dict[int, threading.Timer] = {}
+_gh_session = requests.Session()
+_data_branch_verified = False
+_known_remote_images: Dict[str, set[str]] = {}
+_known_file_sha: Dict[str, str] = {}
 
 
 def _now_iso() -> str:
@@ -56,36 +60,44 @@ def _gh_headers(token: Optional[str]) -> Dict[str, str]:
 
 
 def _ensure_data_branch(token: str) -> bool:
-    """Ensure `data-sync` branch exists on GitHub (branched off `main` if missing)."""
+    """Ensure `data-sync` branch exists on GitHub (cached after first verified check)."""
+    global _data_branch_verified
+    if _data_branch_verified:
+        return True
     headers = _gh_headers(token)
     ref_url = f"https://api.github.com/repos/{GITHUB_REPO}/git/ref/heads/{GITHUB_DATA_BRANCH}"
-    r = requests.get(ref_url, headers=headers, timeout=15)
+    r = _gh_session.get(ref_url, headers=headers, timeout=15)
     if r.status_code == 200:
+        _data_branch_verified = True
         return True
-    main_r = requests.get(f"https://api.github.com/repos/{GITHUB_REPO}/git/ref/heads/main", headers=headers, timeout=15)
+    main_r = _gh_session.get(f"https://api.github.com/repos/{GITHUB_REPO}/git/ref/heads/main", headers=headers, timeout=15)
     if main_r.status_code != 200:
         return False
     main_sha = main_r.json()["object"]["sha"]
-    create_r = requests.post(
+    create_r = _gh_session.post(
         f"https://api.github.com/repos/{GITHUB_REPO}/git/refs",
         headers=headers,
         json={"ref": f"refs/heads/{GITHUB_DATA_BRANCH}", "sha": main_sha},
         timeout=15,
     )
-    return create_r.status_code in (200, 201, 422)
+    ok = create_r.status_code in (200, 201, 422)
+    if ok:
+        _data_branch_verified = True
+    return ok
 
 
 def _gh_put_file(token: str, repo_path: str, content_bytes: bytes, message: str, skip_if_exists: bool = False) -> bool:
     headers = _gh_headers(token)
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{repo_path}"
     b64 = base64.b64encode(content_bytes).decode("ascii")
-    for attempt in range(2):
-        existing_sha = None
-        get_r = requests.get(url, headers=headers, params={"ref": GITHUB_DATA_BRANCH}, timeout=15)
-        if get_r.status_code == 200:
-            if skip_if_exists:
-                return True
-            existing_sha = get_r.json().get("sha")
+    for attempt in range(3):
+        existing_sha = _known_file_sha.get(repo_path) if attempt == 0 else None
+        if existing_sha is None:
+            get_r = _gh_session.get(url, headers=headers, params={"ref": GITHUB_DATA_BRANCH}, timeout=15)
+            if get_r.status_code == 200:
+                if skip_if_exists:
+                    return True
+                existing_sha = get_r.json().get("sha")
 
         payload: Dict[str, Any] = {
             "message": message,
@@ -95,25 +107,41 @@ def _gh_put_file(token: str, repo_path: str, content_bytes: bytes, message: str,
         if existing_sha:
             payload["sha"] = existing_sha
 
-        put_r = requests.put(url, headers=headers, json=payload, timeout=30)
+        put_r = _gh_session.put(url, headers=headers, json=payload, timeout=30)
         if put_r.status_code in (200, 201):
+            try:
+                new_sha = put_r.json().get("content", {}).get("sha")
+                if new_sha:
+                    _known_file_sha[repo_path] = new_sha
+            except Exception:
+                pass
             return True
-        if put_r.status_code not in (409, 422):
-            return False
+        if put_r.status_code in (409, 422):
+            _known_file_sha.pop(repo_path, None)
+            continue
+        return False
     return False
 
 
 def _gh_list_existing_images(token: str, slug: str) -> set[str]:
-    """Fetch existing image filenames in saved_datasets/{slug}/images in 1 single API call."""
+    """Fetch existing image filenames in saved_datasets/{slug}/images (cached in memory)."""
+    cached = _known_remote_images.get(slug)
+    if cached is not None:
+        return cached
     try:
-        r = requests.get(
+        r = _gh_session.get(
             f"https://api.github.com/repos/{GITHUB_REPO}/contents/saved_datasets/{slug}/images",
             headers=_gh_headers(token),
             params={"ref": GITHUB_DATA_BRANCH},
             timeout=15,
         )
         if r.status_code == 200 and isinstance(r.json(), list):
-            return {str(e.get("name", "")) for e in r.json() if e.get("type") == "file"}
+            names = {str(e.get("name", "")) for e in r.json() if e.get("type") == "file"}
+            _known_remote_images[slug] = names
+            return names
+        if r.status_code == 404:
+            _known_remote_images[slug] = set()
+            return set()
     except Exception:
         pass
     return set()
@@ -323,7 +351,7 @@ def build_replicate_seed_and_save_local(
         },
         "fields": seed_fields,
     }
-    seed_bytes = json.dumps(seed_payload, indent=2).encode("utf-8")
+    seed_bytes = json.dumps(seed_payload, separators=(",", ":")).encode("utf-8")
     (bundle_dir / "seed.json").write_bytes(seed_bytes)
     _update_deleted_manifest(remove_name=rep["name"])
 
@@ -336,23 +364,30 @@ def build_replicate_seed_and_save_local(
                 if _ensure_data_branch(token):
                     existing_imgs = _gh_list_existing_images(token, slug)
                     files_to_commit: List[tuple[str, bytes]] = []
+                    new_img_names: List[str] = []
                     for img_p in saved_images:
                         if img_p.name not in existing_imgs:
                             files_to_commit.append((f"saved_datasets/{slug}/images/{img_p.name}", img_p.read_bytes()))
-                    files_to_commit.append((f"saved_datasets/{slug}/seed.json", seed_bytes))
+                            new_img_names.append(img_p.name)
+                    seed_repo_path = f"saved_datasets/{slug}/seed.json"
+                    files_to_commit.append((seed_repo_path, seed_bytes))
 
                     commit_msg = f"data: save {rep['name']} ({len(seed_fields)} fields, {total_cells} RBCs)"
                     if len(files_to_commit) > 1:
                         ok = _gh_atomic_commit_files(token, files_to_commit, commit_msg)
-                        if not ok:
+                        if ok:
+                            _known_file_sha.pop(seed_repo_path, None)
+                            _known_remote_images.setdefault(slug, set()).update(new_img_names)
+                        else:
                             # Fallback to sequential Contents API if Git Data API fails
                             for repo_p, raw_b in files_to_commit[:-1]:
-                                _gh_put_file(token, repo_p, raw_b, f"data: save {rep['name']} image", skip_if_exists=True)
-                            ok = _gh_put_file(token, f"saved_datasets/{slug}/seed.json", seed_bytes, commit_msg, skip_if_exists=False)
+                                if _gh_put_file(token, repo_p, raw_b, f"data: save {rep['name']} image", skip_if_exists=True):
+                                    _known_remote_images.setdefault(slug, set()).add(Path(repo_p).name)
+                            ok = _gh_put_file(token, seed_repo_path, seed_bytes, commit_msg, skip_if_exists=False)
                     else:
                         ok = _gh_put_file(
                             token,
-                            f"saved_datasets/{slug}/seed.json",
+                            seed_repo_path,
                             seed_bytes,
                             commit_msg,
                             skip_if_exists=False,
