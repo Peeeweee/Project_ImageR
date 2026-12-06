@@ -2,7 +2,9 @@
   "replicate": {
     "name": "MR2",
     "grid_rows": 4,
-    "grid_cols": 4
+    "grid_cols": 4,
+    "updated_at": "2026-12-06T05:11:22.289059+00:00",
+    "total_cells": 496
   },
   "fields": [
     {
@@ -1780,8 +1782,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -1940,8 +1942,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
-            "target_cell"
+            "normal",
+            "size_normal"
           ],
           "scores": {},
           "metrics": {
@@ -5394,6 +5396,45 @@
           },
           "is_verified": true,
           "in_roi": false
+        },
+        {
+          "cx": 747.6604990158002,
+          "cy": 786.4673767760929,
+          "bbox": [
+            738.6604990158002,
+            777.4673767760929,
+            756.6604990158002,
+            795.4673767760929
+          ],
+          "polygon": [
+            [
+              738.6604990158002,
+              786.4673767760929
+            ],
+            [
+              747.6604990158002,
+              777.4673767760929
+            ],
+            [
+              756.6604990158002,
+              786.4673767760929
+            ],
+            [
+              747.6604990158002,
+              795.4673767760929
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": true
         }
       ]
     },
