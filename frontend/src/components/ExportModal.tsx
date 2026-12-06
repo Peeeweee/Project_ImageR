@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Download, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Download, Loader2, X } from "lucide-react";
 import type { CategoryMeta, CropMode, CropRect, FilterMode, OverlayStyle } from "../types";
 
 interface Props {
@@ -58,12 +58,27 @@ export const ExportModal: React.FC<Props> = ({
   const [includeGrid, setIncludeGrid] = useState(showGrid);
   const [applyCrop, setApplyCrop] = useState(cropMode !== "none");
   const [busy, setBusy] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [exportErr, setExportErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!busy) {
+      setElapsedSec(0);
+      return;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - started) / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [busy]);
 
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const run = async () => {
     setBusy(true);
+    setExportErr(null);
     try {
       const effectiveCropMode: CropMode = applyCrop
         ? cropMode === "none"
@@ -82,6 +97,8 @@ export const ExportModal: React.FC<Props> = ({
         field_ids: targetScope === "this_field" && activeFieldId ? [activeFieldId] : undefined,
       });
       onClose();
+    } catch (e) {
+      setExportErr(String(e));
     } finally {
       setBusy(false);
     }
@@ -289,22 +306,50 @@ export const ExportModal: React.FC<Props> = ({
               </span>
             </label>
           </div>
+          {busy && (
+            <div className="p-3 rounded-2xl pi-elevated border border-pink-400/30 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="flex items-center gap-2 text-pink-200 font-medium">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-pink-400" />
+                  {format === "png_zip" || format === "full_bundle"
+                    ? "Rendering annotated PNGs & packaging .zip..."
+                    : "Generating report file..."}
+                </span>
+                <span className="font-mono text-[11px] text-pink-300">
+                  {elapsedSec > 0 ? `${elapsedSec}s` : "Starting..."}
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-400 to-cyan-400 pi-progress-indeterminate" />
+              </div>
+              <div className="text-[10px] pi-text-muted">
+                Please keep this window open — download will start automatically as soon as packaging finishes.
+              </div>
+            </div>
+          )}
+
+          {exportErr && (
+            <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200">
+              Export failed: {exportErr}
+            </div>
+          )}
         </div>
 
         <div className="px-5 py-3.5 border-t pi-border flex justify-end gap-2" style={{ backgroundColor: "var(--surface-elevated)" }}>
           <button
+            disabled={busy}
             onClick={onClose}
-            className="px-4 py-1.5 rounded-full pi-elevated hover:bg-[var(--surface-hover)] text-xs font-medium pi-text-sub transition"
+            className="px-4 py-1.5 rounded-full pi-elevated hover:bg-[var(--surface-hover)] disabled:opacity-40 text-xs font-medium pi-text-sub transition"
           >
             Cancel
           </button>
           <button
             disabled={busy}
             onClick={run}
-            className="px-5 py-1.5 rounded-full pi-accent-grad disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95"
+            className="px-5 py-1.5 rounded-full pi-accent-grad disabled:opacity-60 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95"
           >
-            <Download className="w-3.5 h-3.5" />
-            {busy ? "Generating..." : "Download Export"}
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            {busy ? `Generating... (${elapsedSec}s)` : "Download Export"}
           </button>
         </div>
       </div>
