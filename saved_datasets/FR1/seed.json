@@ -3,8 +3,8 @@
     "name": "FR1",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T04:23:42.144621+00:00",
-    "total_cells": 291
+    "updated_at": "2026-12-06T04:23:46.158446+00:00",
+    "total_cells": 295
   },
   "fields": [
     {
@@ -16,10 +16,10 @@
       "grid_rows": 4,
       "grid_cols": 4,
       "grid_roi": {
-        "x": 0.12927328251354178,
+        "x": 0.13260060229576603,
         "y": 0.10243687505681712,
-        "width": 0.49823838037910156,
-        "height": 0.4885385149098023,
+        "width": 0.49491106059687734,
+        "height": 0.5085024336031478,
         "angle_deg": -2.0,
         "l_rule": true
       },
@@ -5764,7 +5764,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": false
+          "in_roi": true
         },
         {
           "cx": 406.8511166103463,
@@ -5803,7 +5803,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": false
+          "in_roi": true
         },
         {
           "cx": 372.88130515115625,
@@ -5842,7 +5842,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": false
+          "in_roi": true
         },
         {
           "cx": 500.69814512110173,
@@ -6154,7 +6154,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": false
+          "in_roi": true
         },
         {
           "cx": 571.5561018767439,
@@ -6544,7 +6544,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": false
+          "in_roi": true
         },
         {
           "cx": 781.0786793834219,
@@ -6973,7 +6973,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 776.3146315378967,
