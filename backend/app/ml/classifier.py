@@ -1,3 +1,4 @@
+import gc
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -18,8 +19,10 @@ CNN_CLASSES = [
     "damaged",
 ]
 WEIGHTS_PATH = MODELS_DIR / "rbc_multilabel_mobilenetv3.pt"
+ONNX_WEIGHTS_PATH = MODELS_DIR / "rbc_multilabel_mobilenetv3.onnx"
 LOCAL_META_PATH = MODELS_DIR / "rbc_local_meta.json"
 _CNN_MODEL = None
+_CNN_ONNX_SESSION = None
 _CNN_META: Dict[str, Any] = {}
 
 
@@ -71,7 +74,7 @@ def get_training_stats() -> Dict[str, Any]:
 
     cnn_active = False
     model_meta = None
-    if WEIGHTS_PATH.exists() and LOCAL_META_PATH.exists():
+    if (WEIGHTS_PATH.exists() or ONNX_WEIGHTS_PATH.exists()) and LOCAL_META_PATH.exists():
         try:
             model_meta = json.loads(LOCAL_META_PATH.read_text(encoding="utf-8"))
             cnn_active = model_meta.get("domain") == "local_brightfield"
@@ -85,6 +88,43 @@ def get_training_stats() -> Dict[str, Any]:
         "cnn_active": cnn_active,
         "model_meta": model_meta,
     }
+
+
+def _load_cnn_onnx():
+    """Load lightweight ONNX MobileNetV3 classifier (~40 MB RAM vs ~350 MB PyTorch)."""
+    global _CNN_ONNX_SESSION, _CNN_META
+    if _CNN_ONNX_SESSION is not None:
+        return _CNN_ONNX_SESSION
+    if not ONNX_WEIGHTS_PATH.exists() or not LOCAL_META_PATH.exists():
+        return None
+    try:
+        meta = json.loads(LOCAL_META_PATH.read_text(encoding="utf-8"))
+        if meta.get("domain") != "local_brightfield":
+            return None
+        import onnxruntime as ort
+
+        hw = get_hardware_profile()
+        sess_opts = ort.SessionOptions()
+        sess_opts.intra_op_num_threads = hw.onnx_threads
+        sess_opts.inter_op_num_threads = 1
+        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        if hw.ram_total_gb <= 1.5:
+            sess_opts.enable_cpu_mem_arena = False
+            sess_opts.enable_mem_pattern = False
+        _CNN_ONNX_SESSION = ort.InferenceSession(
+            str(ONNX_WEIGHTS_PATH),
+            sess_options=sess_opts,
+            providers=["CPUExecutionProvider"],
+        )
+        _CNN_META = meta
+        return _CNN_ONNX_SESSION
+    except Exception:
+        return None
+
+
+def _sigmoid_np(x: np.ndarray) -> np.ndarray:
+    x_clip = np.clip(x, -40.0, 40.0)
+    return 1.0 / (1.0 + np.exp(-x_clip))
 
 
 def _load_cnn():
@@ -125,14 +165,17 @@ def predict_crops_cnn(
     gray_flat: np.ndarray,
     cells: List[Dict[str, Any]],
 ) -> Optional[List[Dict[str, float]]]:
-    """Run ultra-fast batched FP16 MobileNetV3 inference with 4x rotation/flip TTA + threshold calibration."""
-    loaded = _load_cnn()
-    if loaded is None or not cells:
+    """Run fast batched MobileNetV3 inference (ONNX on CPU/cloud, FP16 PyTorch on CUDA) with 4x TTA."""
+    if not cells:
         return None
 
-    import torch
+    hw = get_hardware_profile()
+    use_onnx = (not hw.cuda_available) and ONNX_WEIGHTS_PATH.exists()
+    onnx_sess = _load_cnn_onnx() if use_onnx else None
+    loaded = None if onnx_sess is not None else _load_cnn()
+    if onnx_sess is None and loaded is None:
+        return None
 
-    model, device = loaded
     img_size = int(_CNN_META.get("img_size", 64))
     val_thrs = _CNN_META.get("val_thresholds") or {}
     h, w = gray_flat.shape
@@ -152,10 +195,37 @@ def predict_crops_cnn(
         )
         batch_imgs.append(resized)
 
-    hw = get_hardware_profile()
     batch_sz = hw.cnn_batch_size
-    tensor = torch.from_numpy(np.stack(batch_imgs)[:, None, :, :]).to(device)
     out: List[Dict[str, float]] = []
+
+    if onnx_sess is not None:
+        input_name = onnx_sess.get_inputs()[0].name
+        arr = np.stack(batch_imgs)[:, None, :, :].astype(np.float32)
+        del batch_imgs
+        for i in range(0, len(arr), batch_sz):
+            xb = np.ascontiguousarray(arr[i : i + batch_sz])
+            # 4x Test-Time Augmentation (orig, hflip, vflip, rot90) matching PyTorch 1:1
+            p0 = _sigmoid_np(onnx_sess.run(None, {input_name: xb})[0])
+            p1 = _sigmoid_np(onnx_sess.run(None, {input_name: np.ascontiguousarray(xb[:, :, :, ::-1])})[0])
+            p2 = _sigmoid_np(onnx_sess.run(None, {input_name: np.ascontiguousarray(xb[:, :, ::-1, :])})[0])
+            p3 = _sigmoid_np(onnx_sess.run(None, {input_name: np.ascontiguousarray(np.rot90(xb, k=1, axes=(2, 3)))})[0])
+            probs = (p0 + p1 + p2 + p3) * 0.25
+            for row in probs:
+                calibrated = {}
+                for j, cls_name in enumerate(CNN_CLASSES):
+                    raw_p = float(row[j])
+                    thr = val_thrs.get(cls_name)
+                    calibrated[cls_name] = _calibrate_prob(raw_p, thr) if thr is not None else raw_p
+                out.append(calibrated)
+        del arr
+        if hw.ram_total_gb <= 1.5:
+            gc.collect()
+        return out
+
+    import torch
+
+    model, device = loaded
+    tensor = torch.from_numpy(np.stack(batch_imgs)[:, None, :, :]).to(device)
     with torch.no_grad():
         for i in range(0, len(tensor), batch_sz):
             xb = tensor[i : i + batch_sz]
@@ -178,11 +248,13 @@ def predict_crops_cnn(
 
 def reset_local_model() -> Dict[str, Any]:
     """Clear local fine-tuned CNN weights and fall back to clean brightfield physics."""
-    global _CNN_MODEL, _CNN_META
+    global _CNN_MODEL, _CNN_ONNX_SESSION, _CNN_META
     _CNN_MODEL = None
+    _CNN_ONNX_SESSION = None
     _CNN_META = {}
     LOCAL_META_PATH.unlink(missing_ok=True)
     WEIGHTS_PATH.unlink(missing_ok=True)
+    ONNX_WEIGHTS_PATH.unlink(missing_ok=True)
     return {"status": "reset", "message": "Local AI model reset to clean brightfield physics."}
 
 

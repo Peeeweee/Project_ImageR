@@ -35,8 +35,30 @@ class HardwareProfile:
         return asdict(self)
 
 
+def _detect_cgroup_limit_gb() -> float:
+    """Detect Docker/Render container memory limit via Linux cgroup v2 or v1."""
+    gb = 1024.0 ** 3
+    for path in (
+        "/sys/fs/cgroup/memory.max",
+        "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+    ):
+        try:
+            if not os.path.exists(path):
+                continue
+            raw = open(path, "r", encoding="utf-8").read().strip()
+            if not raw or raw == "max":
+                continue
+            val = int(raw)
+            # Ignore effectively unlimited cgroup values (> 1 TB)
+            if 0 < val < 1024 * (1024 ** 3):
+                return round(val / gb, 2)
+        except Exception:
+            continue
+    return 0.0
+
+
 def _detect_ram_gb() -> tuple[float, float]:
-    """Cross-platform RAM detection without requiring psutil."""
+    """Cross-platform RAM detection without requiring psutil (cgroup-aware for Docker/Render)."""
     try:
         if platform.system() == "Windows":
             class MEMORYSTATUSEX(ctypes.Structure):
@@ -67,13 +89,22 @@ def _detect_ram_gb() -> tuple[float, float]:
             tot_kb = info.get("MemTotal", 0.0)
             avail_kb = info.get("MemAvailable", info.get("MemFree", 0.0))
             if tot_kb > 0:
-                return round(tot_kb / (1024.0 * 1024.0), 1), round(avail_kb / (1024.0 * 1024.0), 1)
+                tot_gb = round(tot_kb / (1024.0 * 1024.0), 1)
+                avail_gb = round(avail_kb / (1024.0 * 1024.0), 1)
+                cgroup_gb = _detect_cgroup_limit_gb()
+                if cgroup_gb > 0 and cgroup_gb < tot_gb:
+                    tot_gb = cgroup_gb
+                    avail_gb = min(avail_gb, cgroup_gb)
+                return tot_gb, avail_gb
     except Exception:
         pass
     return 8.0, 4.0
 
 
-def _detect_cuda() -> tuple[bool, str, float]:
+def _detect_cuda(ram_total_gb: float = 8.0) -> tuple[bool, str, float]:
+    # Never import heavy PyTorch on low-RAM cloud containers (e.g., Render 512 MB)
+    if ram_total_gb <= 2.0:
+        return False, "CPU", 0.0
     try:
         import torch
 
@@ -90,7 +121,7 @@ def _detect_cuda() -> tuple[bool, str, float]:
 def get_hardware_profile() -> HardwareProfile:
     ram_total, ram_avail = _detect_ram_gb()
     cores = max(1, os.cpu_count() or 2)
-    cuda_ok, dev_name, vram_gb = _detect_cuda()
+    cuda_ok, dev_name, vram_gb = _detect_cuda(ram_total)
 
     if cuda_ok:
         if vram_gb >= 8.0 and ram_total >= 14.0:
@@ -162,18 +193,19 @@ def get_hardware_profile() -> HardwareProfile:
             os_name=platform.system(),
         )
 
+    is_tiny_cloud = ram_total <= 1.5
     return HardwareProfile(
         profile_id="low_ram_cpu",
-        profile_label="Low-RAM Safe Mode",
+        profile_label="Cloud Low-RAM Safe Mode" if is_tiny_cloud else "Low-RAM Safe Mode",
         cuda_available=False,
         device_name="CPU",
         vram_gb=0.0,
         ram_total_gb=ram_total,
         ram_available_gb=ram_avail,
         cpu_cores=cores,
-        cellpose_max_dim=640,
-        cnn_batch_size=16,
-        onnx_threads=2,
+        cellpose_max_dim=512 if is_tiny_cloud else 640,
+        cnn_batch_size=8 if is_tiny_cloud else 16,
+        onnx_threads=1 if is_tiny_cloud else 2,
         recommend_cellpose=False,
         recommend_browser_gpu=True,
         os_name=platform.system(),

@@ -1,3 +1,4 @@
+import gc
 import time
 from typing import Any, Dict, List, Optional
 
@@ -81,6 +82,8 @@ def analyze_field(
         grid_roi=grid_roi,
     )
     cells_saved = db.list_cells(field_id)
+    del img_bgr, gray_flat, clahe_img, raw_cells, classified_cells
+    gc.collect()
     return {"field": updated_field, "cells": cells_saved}
 
 
@@ -168,4 +171,6 @@ def reclassify_field(
         fov=field.get("fov"),
         grid_roi=field.get("grid_roi"),
     )
+    del img_bgr, gray_flat, clahe_img, raw_cells, classified
+    gc.collect()
     return {"field": updated_field, "cells": db.list_cells(field_id)}

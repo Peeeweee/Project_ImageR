@@ -10,6 +10,7 @@ Persistent Replicate Storage (Local saved_datasets/ + GitHub `data-sync` branch)
   automatically saved to disk + GitHub without blocking UI interactions.
 """
 import base64
+import gc
 import json
 import os
 import re
@@ -260,6 +261,7 @@ def build_replicate_seed_and_save_local(
     else:
         cloud_note = "Saved to server & browser vault (set GITHUB_TOKEN on Render for team-wide cloud sync)"
 
+    gc.collect()
     return {
         "saved": True,
         "replicate": rep["name"],

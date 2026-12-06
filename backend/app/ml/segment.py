@@ -30,7 +30,11 @@ def _get_onnx_detector():
         hw = get_hardware_profile()
         sess_opts = ort.SessionOptions()
         sess_opts.intra_op_num_threads = hw.onnx_threads
+        sess_opts.inter_op_num_threads = 1
         sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        if hw.ram_total_gb <= 1.5:
+            sess_opts.enable_cpu_mem_arena = False
+            sess_opts.enable_mem_pattern = False
         _ONNX_DETECTOR = ort.InferenceSession(
             str(model_path),
             sess_options=sess_opts,
