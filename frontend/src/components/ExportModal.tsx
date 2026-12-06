@@ -15,12 +15,14 @@ interface Props {
   filterMode: FilterMode;
   overlayStyle: OverlayStyle;
   showLabels: boolean;
+  showGrid: boolean;
   onClose: () => void;
   onExport: (opts: {
     format: "xlsx" | "docx" | "csv" | "json" | "png_zip" | "full_bundle";
     mode: "whole" | "selective";
     selected_categories: string[];
     include_total: boolean;
+    show_grid: boolean;
     all_replicates: boolean;
     field_ids?: number[];
   }) => Promise<void>;
@@ -33,7 +35,9 @@ export const ExportModal: React.FC<Props> = ({
   totalFields,
   totalReplicates,
   categories,
+  colors,
   activeFilters,
+  showGrid,
   onClose,
   onExport,
 }) => {
@@ -45,6 +49,7 @@ export const ExportModal: React.FC<Props> = ({
     isPartialFilter ? activeFilters : categories.map((c) => c.id)
   );
   const [includeTotal, setIncludeTotal] = useState(true);
+  const [includeGrid, setIncludeGrid] = useState(showGrid);
   const [busy, setBusy] = useState(false);
 
   const toggle = (id: string) =>
@@ -58,6 +63,7 @@ export const ExportModal: React.FC<Props> = ({
         mode,
         selected_categories: mode === "whole" ? categories.map((c) => c.id) : selected,
         include_total: includeTotal,
+        show_grid: includeGrid,
         all_replicates: targetScope === "all_replicates",
         field_ids: targetScope === "this_field" && activeFieldId ? [activeFieldId] : undefined,
       });
@@ -222,25 +228,41 @@ export const ExportModal: React.FC<Props> = ({
                       type="checkbox"
                       checked={selected.includes(c.id)}
                       onChange={() => toggle(c.id)}
-                      style={{ accentColor: "var(--accent)" }}
+                      style={{ accentColor: colors[c.id] || c.default_color }}
                       className="rounded"
                     />
-                    {c.label}
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/25"
+                      style={{ backgroundColor: colors[c.id] || c.default_color }}
+                    />
+                    <span className="truncate">{c.label}</span>
                   </label>
                 ))}
               </div>
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-xs pi-text-sub cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeTotal}
-              onChange={(e) => setIncludeTotal(e.target.checked)}
-              className="accent-emerald-500"
-            />
-            Include <strong>Total RBCs in Field</strong> column
-          </label>
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 text-xs pi-text-sub cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeTotal}
+                onChange={(e) => setIncludeTotal(e.target.checked)}
+                className="accent-emerald-500"
+              />
+              Include <strong>Total RBCs in Field</strong> column
+            </label>
+            <label className="flex items-center gap-2 text-xs pi-text-sub cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeGrid}
+                onChange={(e) => setIncludeGrid(e.target.checked)}
+                className="accent-pink-500"
+              />
+              Include <strong>Counting Grid Overlay</strong> in exported images
+              {!includeGrid && <span className="text-[10px] text-amber-400">(Grid hidden)</span>}
+            </label>
+          </div>
         </div>
 
         <div className="px-5 py-3.5 border-t pi-border flex justify-end gap-2" style={{ backgroundColor: "var(--surface-elevated)" }}>

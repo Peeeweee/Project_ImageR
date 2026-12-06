@@ -1710,6 +1710,7 @@ export default function App() {
           filterMode={filterMode}
           overlayStyle={overlayStyle}
           showLabels={showLabels}
+          showGrid={showGrid}
           onClose={() => setShowExport(false)}
           onExport={(opts) =>
             api.exportReport({
@@ -1719,7 +1720,7 @@ export default function App() {
               filter_mode: filterMode,
               overlay_style: overlayStyle,
               show_labels: showLabels,
-              show_grid: showGrid,
+              show_grid: opts.show_grid,
               show_scale_bar: showScaleBar,
               scale_bar_um: scaleBarUm,
               scale_bar_color: scaleBarColor,
