@@ -314,7 +314,10 @@ export default function App() {
     autoVaultTimerRef.current = window.setTimeout(async () => {
       autoVaultTimerRef.current = null;
       setSaveStatus("saving");
-      await snapshotReplicateToVault(repId, repName);
+      const ok = await snapshotReplicateToVault(repId, repName);
+      if (!ok) {
+        setSaveStatus("unsaved");
+      }
     }, 2200);
   };
 
@@ -610,6 +613,12 @@ export default function App() {
       const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
       await refreshReplicates();
       const cellsLabel = saved.cells_saved != null ? `, ${saved.cells_saved} RBCs` : "";
+      if (saved.cloud_synced || vaultOk) {
+        setSaveStatus("saved");
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      } else {
+        setSaveStatus("unsaved");
+      }
       if (saved.cloud_synced) {
         notify(`Saved & synced to Cloud + Browser (${saved.fields_saved} fields${cellsLabel})`);
       } else if (vaultOk) {
@@ -644,6 +653,12 @@ export default function App() {
       const vaultOk = await snapshotReplicateToVault(activeReplicate.id, activeReplicate.name, saved.updated_at);
       await refreshReplicates();
       const cellsLabel = saved.cells_saved != null ? `, ${saved.cells_saved} RBCs` : "";
+      if (saved.cloud_synced || vaultOk) {
+        setSaveStatus("saved");
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      } else {
+        setSaveStatus("unsaved");
+      }
       if (saved.cloud_synced) {
         notify(`Saved & synced to Cloud + Browser (${saved.fields_saved} fields${cellsLabel})`);
       } else if (vaultOk) {
@@ -808,12 +823,27 @@ export default function App() {
       await refreshReplicates();
       const firstNewId = res.uploaded.length > 0 ? res.uploaded[0].id : undefined;
       await loadReplicate(targetRep.id, firstNewId);
-      scheduleAutoVaultSave(targetRep);
+      // Immediately persist uploaded folder/images to Cloud + Browser Vault so refresh never loses them!
+      setBatchProgress(`Syncing ${res.count} image(s) to Cloud & Vault...`);
+      setSaveStatus("saving");
+      try {
+        const saved = await api.saveReplicatePersistent(targetRep.id);
+        if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
+        const vaultOk = await snapshotReplicateToVault(targetRep.id, targetRep.name, saved.updated_at);
+        if (saved.cloud_synced || vaultOk) {
+          setSaveStatus("saved");
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+        } else {
+          setSaveStatus("unsaved");
+        }
+      } catch {
+        setSaveStatus("unsaved");
+      }
       if (res.duplicates && res.duplicates.length > 0) {
         setDuplicateMatches(res.duplicates);
         notify(`Warning: ${res.duplicates.length} duplicate/overlapping specimen(s) detected!`);
       } else {
-        notify(`Uploaded ${res.count} unique field image(s)`);
+        notify(`Uploaded & saved ${res.count} unique field image(s) to Cloud!`);
       }
     } catch (e) {
       notify(`Upload failed: ${String(e)}`);

@@ -42,7 +42,7 @@ app.include_router(exports.router)
 
 
 @app.get("/api/health")
-def health():
+async def health():
     hw = get_hardware_profile()
     return {
         "status": "ok",

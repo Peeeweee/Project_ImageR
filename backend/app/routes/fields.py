@@ -1,3 +1,5 @@
+import asyncio
+import gc
 import json
 import uuid
 from pathlib import Path
@@ -36,6 +38,81 @@ class BulkCellRestore(BaseModel):
     cells: List[dict]
 
 
+def _process_uploaded_batch(
+    replicate_id: int,
+    rep_name: str,
+    rows: int,
+    cols: int,
+    start_idx: int,
+    saved_files: List[tuple[str, Path]],
+) -> tuple[List[dict], List[dict]]:
+    """Run OpenCV decoding, FOV detection & same-replicate dedup in a worker thread (never blocks /api/health)."""
+    created = []
+    for orig_name, dest in saved_files:
+        img = cv2.imread(str(dest))
+        if img is None:
+            dest.unlink(missing_ok=True)
+            continue
+
+        h, w = img.shape[:2]
+        fov = detect_circular_fov(img)
+        grid_roi = default_grid_roi(fov, w, h)
+        field_name = f"Field {start_idx + len(created)}"
+        del img
+
+        f_rec = db.create_field(
+            replicate_id=replicate_id,
+            name=field_name,
+            filename=orig_name,
+            file_path=str(dest),
+            width=w,
+            height=h,
+            grid_rows=rows,
+            grid_cols=cols,
+            grid_roi=grid_roi,
+            fov=fov,
+        )
+        created.append(f_rec)
+
+    # Fast same-replicate duplicate check (cross-replicate scan stays on the dedicated button to keep uploads fast)
+    duplicates = []
+    if created:
+        db.touch_replicate(replicate_id)
+        new_ids = {f["id"] for f in created}
+        existing_fps = []
+        for ef in db.list_fields(replicate_id):
+            if ef["id"] in new_ids:
+                continue
+            fp = extract_fingerprint(ef["file_path"], ef["id"], replicate_id, rep_name, ef["name"])
+            if fp:
+                existing_fps.append(fp)
+
+        new_fps = []
+        for nf in created:
+            fp = extract_fingerprint(nf["file_path"], nf["id"], replicate_id, rep_name, nf["name"])
+            if not fp:
+                continue
+            for other in existing_fps + new_fps:
+                m = compare_fingerprints(fp, other)
+                if m:
+                    duplicates.append(
+                        {
+                            "field_id": nf["id"],
+                            "field_name": nf["name"],
+                            "replicate_name": rep_name,
+                            "matched_field_id": other.field_id,
+                            "matched_field_name": other.field_name,
+                            "matched_replicate_name": other.replicate_name,
+                            "same_replicate": True,
+                            **m,
+                        }
+                    )
+                    break
+            new_fps.append(fp)
+    gc.collect()
+    return created, duplicates
+
+
 @router.post("/replicates/{replicate_id}/upload")
 async def upload_fields(
     replicate_id: int,
@@ -55,7 +132,7 @@ async def upload_fields(
     rep_dir = UPLOADS_DIR / f"rep_{replicate_id}"
     rep_dir.mkdir(parents=True, exist_ok=True)
 
-    created = []
+    saved_files: List[tuple[str, Path]] = []
     for offset, up in enumerate(files):
         orig_name = Path(up.filename or f"field_{start_idx + offset}.jpg").name
         ext = Path(orig_name).suffix.lower() or ".jpg"
@@ -64,72 +141,23 @@ async def upload_fields(
 
         dest = rep_dir / f"{uuid.uuid4().hex[:10]}_{orig_name}"
         content = await up.read()
-        dest.write_bytes(content)
-
-        img = cv2.imread(str(dest))
-        if img is None:
-            dest.unlink(missing_ok=True)
+        if not content:
             continue
+        dest.write_bytes(content)
+        saved_files.append((orig_name, dest))
 
-        h, w = img.shape[:2]
-        fov = detect_circular_fov(img)
-        grid_roi = default_grid_roi(fov, w, h)
-        field_name = f"Field {start_idx + len(created)}"
-
-        f_rec = db.create_field(
-            replicate_id=replicate_id,
-            name=field_name,
-            filename=orig_name,
-            file_path=str(dest),
-            width=w,
-            height=h,
-            grid_rows=rows,
-            grid_cols=cols,
-            grid_roi=grid_roi,
-            fov=fov,
-        )
-        created.append(f_rec)
-
-    # Automatic 3-tier duplicate & repositioned-overlap check against existing fields (all replicates)
-    duplicates = []
-    if created:
-        all_reps = {r["id"]: r["name"] for r in db.list_replicates()}
-        new_ids = {f["id"] for f in created}
-        existing_fps = []
-        for rid, rname in all_reps.items():
-            for ef in db.list_fields(rid):
-                if ef["id"] in new_ids:
-                    continue
-                fp = extract_fingerprint(ef["file_path"], ef["id"], rid, rname, ef["name"])
-                if fp:
-                    existing_fps.append(fp)
-
-        new_fps = []
-        for nf in created:
-            fp = extract_fingerprint(nf["file_path"], nf["id"], replicate_id, rep["name"], nf["name"])
-            if not fp:
-                continue
-            # Check against previously uploaded fields + earlier fields in this same batch
-            for other in existing_fps + new_fps:
-                m = compare_fingerprints(fp, other)
-                if m:
-                    duplicates.append(
-                        {
-                            "field_id": nf["id"],
-                            "field_name": nf["name"],
-                            "replicate_name": rep["name"],
-                            "matched_field_id": other.field_id,
-                            "matched_field_name": other.field_name,
-                            "matched_replicate_name": other.replicate_name,
-                            "same_replicate": other.replicate_id == replicate_id,
-                            **m,
-                        }
-                    )
-                    break
-            new_fps.append(fp)
+    created, duplicates = await asyncio.to_thread(
+        _process_uploaded_batch,
+        replicate_id,
+        rep["name"],
+        rows,
+        cols,
+        start_idx,
+        saved_files,
+    )
 
     if created:
-        schedule_background_sync(replicate_id)
+        schedule_background_sync(replicate_id, delay_sec=1.0)
 
     return {"uploaded": created, "count": len(created), "duplicates": duplicates}
 

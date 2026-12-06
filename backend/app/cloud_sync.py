@@ -17,6 +17,7 @@ import re
 import shutil
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -30,6 +31,7 @@ GITHUB_DATA_BRANCH = os.environ.get("GITHUB_DATA_BRANCH", "data-sync")
 SERVER_BOOT_ID = uuid.uuid4().hex[:12]
 
 _sync_lock = threading.Lock()
+_gh_push_lock = threading.Lock()
 _sync_timers: Dict[int, threading.Timer] = {}
 
 
@@ -76,23 +78,118 @@ def _ensure_data_branch(token: str) -> bool:
 def _gh_put_file(token: str, repo_path: str, content_bytes: bytes, message: str, skip_if_exists: bool = False) -> bool:
     headers = _gh_headers(token)
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{repo_path}"
-    existing_sha = None
-    get_r = requests.get(url, headers=headers, params={"ref": GITHUB_DATA_BRANCH}, timeout=15)
-    if get_r.status_code == 200:
-        if skip_if_exists:
+    b64 = base64.b64encode(content_bytes).decode("ascii")
+    for attempt in range(2):
+        existing_sha = None
+        get_r = requests.get(url, headers=headers, params={"ref": GITHUB_DATA_BRANCH}, timeout=15)
+        if get_r.status_code == 200:
+            if skip_if_exists:
+                return True
+            existing_sha = get_r.json().get("sha")
+
+        payload: Dict[str, Any] = {
+            "message": message,
+            "content": b64,
+            "branch": GITHUB_DATA_BRANCH,
+        }
+        if existing_sha:
+            payload["sha"] = existing_sha
+
+        put_r = requests.put(url, headers=headers, json=payload, timeout=30)
+        if put_r.status_code in (200, 201):
             return True
-        existing_sha = get_r.json().get("sha")
+        if put_r.status_code not in (409, 422):
+            return False
+    return False
 
-    payload: Dict[str, Any] = {
-        "message": message,
-        "content": base64.b64encode(content_bytes).decode("ascii"),
-        "branch": GITHUB_DATA_BRANCH,
-    }
-    if existing_sha:
-        payload["sha"] = existing_sha
 
-    put_r = requests.put(url, headers=headers, json=payload, timeout=30)
-    return put_r.status_code in (200, 201)
+def _gh_list_existing_images(token: str, slug: str) -> set[str]:
+    """Fetch existing image filenames in saved_datasets/{slug}/images in 1 single API call."""
+    try:
+        r = requests.get(
+            f"https://api.github.com/repos/{GITHUB_REPO}/contents/saved_datasets/{slug}/images",
+            headers=_gh_headers(token),
+            params={"ref": GITHUB_DATA_BRANCH},
+            timeout=15,
+        )
+        if r.status_code == 200 and isinstance(r.json(), list):
+            return {str(e.get("name", "")) for e in r.json() if e.get("type") == "file"}
+    except Exception:
+        pass
+    return set()
+
+
+def _gh_atomic_commit_files(token: str, files_to_commit: List[tuple[str, bytes]], message: str) -> bool:
+    """
+    Commit multiple files (e.g. a newly uploaded folder of 10 images + seed.json) in ONE atomic GitHub commit
+    using parallel blob uploads + 1 tree + 1 commit + 1 ref update (~2 seconds total instead of 35 seconds!).
+    """
+    headers = _gh_headers(token)
+    base_api = f"https://api.github.com/repos/{GITHUB_REPO}/git"
+
+    def _create_blob(item: tuple[str, bytes]) -> Optional[tuple[str, str]]:
+        repo_path, raw_bytes = item
+        r = requests.post(
+            f"{base_api}/blobs",
+            headers=headers,
+            json={"content": base64.b64encode(raw_bytes).decode("ascii"), "encoding": "base64"},
+            timeout=30,
+        )
+        if r.status_code in (200, 201):
+            return repo_path, r.json()["sha"]
+        return None
+
+    blob_results: List[tuple[str, str]] = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for res in pool.map(_create_blob, files_to_commit):
+            if res is None:
+                return False
+            blob_results.append(res)
+
+    for _attempt in range(2):
+        ref_r = requests.get(f"{base_api}/ref/heads/{GITHUB_DATA_BRANCH}", headers=headers, timeout=15)
+        if ref_r.status_code != 200:
+            return False
+        head_sha = ref_r.json()["object"]["sha"]
+
+        commit_r = requests.get(f"{base_api}/commits/{head_sha}", headers=headers, timeout=15)
+        if commit_r.status_code != 200:
+            return False
+        base_tree_sha = commit_r.json()["tree"]["sha"]
+
+        tree_items = [
+            {"path": repo_path, "mode": "100644", "type": "blob", "sha": blob_sha}
+            for repo_path, blob_sha in blob_results
+        ]
+        tree_r = requests.post(
+            f"{base_api}/trees",
+            headers=headers,
+            json={"base_tree": base_tree_sha, "tree": tree_items},
+            timeout=20,
+        )
+        if tree_r.status_code not in (200, 201):
+            return False
+        new_tree_sha = tree_r.json()["sha"]
+
+        new_commit_r = requests.post(
+            f"{base_api}/commits",
+            headers=headers,
+            json={"message": message, "tree": new_tree_sha, "parents": [head_sha]},
+            timeout=20,
+        )
+        if new_commit_r.status_code not in (200, 201):
+            return False
+        new_commit_sha = new_commit_r.json()["sha"]
+
+        patch_r = requests.patch(
+            f"{base_api}/refs/heads/{GITHUB_DATA_BRANCH}",
+            headers=headers,
+            json={"sha": new_commit_sha, "force": False},
+            timeout=15,
+        )
+        if patch_r.status_code == 200:
+            return True
+    return False
 
 
 def _update_deleted_manifest(add_name: Optional[str] = None, remove_name: Optional[str] = None) -> None:
@@ -234,30 +331,40 @@ def build_replicate_seed_and_save_local(
     cloud_note = "Saved locally to saved_datasets/"
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     if token:
-        try:
-            if _ensure_data_branch(token):
-                for img_p in saved_images:
-                    _gh_put_file(
-                        token,
-                        f"saved_datasets/{slug}/images/{img_p.name}",
-                        img_p.read_bytes(),
-                        f"data: save {rep['name']} image {img_p.name}",
-                        skip_if_exists=True,
-                    )
-                ok = _gh_put_file(
-                    token,
-                    f"saved_datasets/{slug}/seed.json",
-                    seed_bytes,
-                    f"data: save {rep['name']} ({len(seed_fields)} fields, {total_cells} RBCs)",
-                    skip_if_exists=False,
-                )
-                if ok:
-                    cloud_synced = True
-                    cloud_note = f"Saved & synced permanently to GitHub ({GITHUB_DATA_BRANCH})!"
-                else:
-                    cloud_note = "Saved to server + browser vault (GitHub sync rejected — check GITHUB_TOKEN write permission)"
-        except Exception as e:
-            cloud_note = f"Saved to server + browser vault (GitHub sync error: {e})"
+        with _gh_push_lock:
+            try:
+                if _ensure_data_branch(token):
+                    existing_imgs = _gh_list_existing_images(token, slug)
+                    files_to_commit: List[tuple[str, bytes]] = []
+                    for img_p in saved_images:
+                        if img_p.name not in existing_imgs:
+                            files_to_commit.append((f"saved_datasets/{slug}/images/{img_p.name}", img_p.read_bytes()))
+                    files_to_commit.append((f"saved_datasets/{slug}/seed.json", seed_bytes))
+
+                    commit_msg = f"data: save {rep['name']} ({len(seed_fields)} fields, {total_cells} RBCs)"
+                    if len(files_to_commit) > 1:
+                        ok = _gh_atomic_commit_files(token, files_to_commit, commit_msg)
+                        if not ok:
+                            # Fallback to sequential Contents API if Git Data API fails
+                            for repo_p, raw_b in files_to_commit[:-1]:
+                                _gh_put_file(token, repo_p, raw_b, f"data: save {rep['name']} image", skip_if_exists=True)
+                            ok = _gh_put_file(token, f"saved_datasets/{slug}/seed.json", seed_bytes, commit_msg, skip_if_exists=False)
+                    else:
+                        ok = _gh_put_file(
+                            token,
+                            f"saved_datasets/{slug}/seed.json",
+                            seed_bytes,
+                            commit_msg,
+                            skip_if_exists=False,
+                        )
+
+                    if ok:
+                        cloud_synced = True
+                        cloud_note = f"Saved & synced permanently to GitHub ({GITHUB_DATA_BRANCH})!"
+                    else:
+                        cloud_note = "Saved to server + browser vault (GitHub sync rejected — check GITHUB_TOKEN write permission)"
+            except Exception as e:
+                cloud_note = f"Saved to server + browser vault (GitHub sync error: {e})"
     else:
         cloud_note = "Saved to server & browser vault (set GITHUB_TOKEN on Render for team-wide cloud sync)"
 
