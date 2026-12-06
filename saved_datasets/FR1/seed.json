@@ -2,7 +2,9 @@
   "replicate": {
     "name": "FR1",
     "grid_rows": 4,
-    "grid_cols": 4
+    "grid_cols": 4,
+    "updated_at": "2026-12-06T04:23:42.144621+00:00",
+    "total_cells": 291
   },
   "fields": [
     {
@@ -14,8 +16,8 @@
       "grid_rows": 4,
       "grid_cols": 4,
       "grid_roi": {
-        "x": 0.2590387540202874,
-        "y": 0.11075517451237774,
+        "x": 0.12927328251354178,
+        "y": 0.10243687505681712,
         "width": 0.49823838037910156,
         "height": 0.4885385149098023,
         "angle_deg": -2.0,
@@ -652,7 +654,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 760.5707247868011,
@@ -886,7 +888,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 868.6958073968376,
@@ -925,7 +927,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 938.7069527210514,
@@ -964,7 +966,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 953.633186749564,
@@ -1042,7 +1044,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 899.8857749289369,
@@ -1081,7 +1083,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 871.2489256726858,
@@ -1120,7 +1122,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 944.5766154349046,
@@ -1159,7 +1161,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 936.3326739823474,
@@ -1198,7 +1200,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 843.4798597272302,
@@ -1237,7 +1239,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 342.3570614617139,
@@ -2759,7 +2761,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 853.6094408027357,
@@ -2798,7 +2800,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 879.5612475725773,
@@ -2837,7 +2839,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 885.8638292166816,
@@ -2876,7 +2878,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 895.5030717311942,
@@ -2915,7 +2917,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 866.5853441876565,
@@ -2954,7 +2956,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 900.3226929884504,
@@ -2993,7 +2995,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 939.6211432399248,
@@ -3032,7 +3034,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 944.8115045938931,
@@ -3071,7 +3073,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 950.0018659478613,
@@ -3110,7 +3112,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 941.1041036267728,
@@ -3149,7 +3151,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 913.2985963733712,
@@ -3188,7 +3190,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 846.2440273333261,
@@ -3227,7 +3229,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 828.5644610506963,
@@ -3266,7 +3268,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 858.5215039184857,
@@ -3305,7 +3307,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 897.8094289909961,
@@ -3344,7 +3346,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 928.7486699855982,
@@ -3383,7 +3385,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 945.9371372048216,
@@ -3422,7 +3424,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 936.6062550001003,
@@ -3461,7 +3463,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 922.8554812247216,
@@ -3500,7 +3502,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 967.5454959947024,
@@ -3578,7 +3580,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 958.2146137899812,
@@ -3617,7 +3619,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 808.97343598202,
@@ -3656,7 +3658,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 831.2184578513582,
@@ -3695,7 +3697,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 851.9977796872748,
@@ -3734,7 +3736,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 813.2043993818204,
@@ -3773,7 +3775,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 820.397873875547,
@@ -3812,7 +3814,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 787.7703288504297,
@@ -3929,7 +3931,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 818.4801250168316,
@@ -3968,7 +3970,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 790.6297955784615,
@@ -4124,7 +4126,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 847.9068881969962,
@@ -4163,7 +4165,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 827.4132495536674,
@@ -4202,7 +4204,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 879.6983019898526,
@@ -4241,7 +4243,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 634.5438080267922,
@@ -5762,7 +5764,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 406.8511166103463,
@@ -5801,7 +5803,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 372.88130515115625,
@@ -5840,7 +5842,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 500.69814512110173,
@@ -6152,7 +6154,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 571.5561018767439,
@@ -6542,7 +6544,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 781.0786793834219,
@@ -6815,7 +6817,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 831.5650086522724,
@@ -6854,7 +6856,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 867.6070863687257,
@@ -6893,7 +6895,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 834.3374761689226,
@@ -6932,7 +6934,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 802.3000737542974,
@@ -7127,7 +7129,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 840.4884788649025,
@@ -7166,7 +7168,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 888.648845640811,
@@ -7205,7 +7207,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 907.0726101121318,
@@ -7244,7 +7246,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 930.667957592946,
@@ -7283,7 +7285,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 950.3846178166401,
@@ -7322,7 +7324,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 904.486818607385,
@@ -7361,7 +7363,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 912.6555926337305,
@@ -7400,7 +7402,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 931.4841607021216,
@@ -7439,7 +7441,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 954.7256744115418,
@@ -7478,7 +7480,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 928.8363933175041,
@@ -7517,7 +7519,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         },
         {
           "cx": 640.8443920074561,
@@ -7595,7 +7597,7 @@
             "manual_marker": true
           },
           "is_verified": true,
-          "in_roi": true
+          "in_roi": false
         }
       ]
     },
