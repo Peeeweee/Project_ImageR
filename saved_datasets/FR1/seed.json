@@ -3,8 +3,8 @@
     "name": "FR1",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T04:27:24.835278+00:00",
-    "total_cells": 163
+    "updated_at": "2026-12-06T04:27:39.439513+00:00",
+    "total_cells": 164
   },
   "fields": [
     {
@@ -31,7 +31,48 @@
       "median_diameter_px": null,
       "analysis_time_ms": 0,
       "model_used": "render_sync",
-      "cells": []
+      "cells": [
+        {
+          "cx": 220.05400719539122,
+          "cy": 187.7408456135339,
+          "bbox": [
+            211.05400719539122,
+            178.7408456135339,
+            229.05400719539122,
+            196.7408456135339
+          ],
+          "polygon": [
+            [
+              211.05400719539122,
+              187.7408456135339
+            ],
+            [
+              220.05400719539122,
+              178.7408456135339
+            ],
+            [
+              229.05400719539122,
+              187.7408456135339
+            ],
+            [
+              220.05400719539122,
+              196.7408456135339
+            ]
+          ],
+          "area_px": 254.46879,
+          "equiv_diameter_px": 18.0,
+          "labels": [
+            "normal",
+            "size_normal"
+          ],
+          "scores": {},
+          "metrics": {
+            "manual_marker": true
+          },
+          "is_verified": true,
+          "in_roi": true
+        }
+      ]
     },
     {
       "name": "Field 3",
