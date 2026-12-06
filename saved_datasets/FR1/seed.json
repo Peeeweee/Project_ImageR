@@ -3,7 +3,7 @@
     "name": "FR1",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T05:00:02.826709+00:00",
+    "updated_at": "2026-12-06T05:10:00.426581+00:00",
     "total_cells": 328
   },
   "fields": [
@@ -62,7 +62,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -102,8 +101,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -142,7 +140,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -182,7 +179,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -222,8 +218,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -262,8 +257,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -302,8 +296,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -342,8 +335,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -382,7 +374,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -422,7 +413,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -462,7 +452,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -502,8 +491,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -542,8 +530,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -582,8 +569,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -622,7 +608,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -662,8 +647,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -702,7 +686,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -742,7 +725,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -782,7 +764,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -822,8 +803,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -862,7 +842,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -902,7 +881,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -942,7 +920,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -982,8 +959,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1022,7 +998,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1062,8 +1037,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1102,7 +1076,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1142,7 +1115,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1182,8 +1154,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1222,7 +1193,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1262,7 +1232,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1302,7 +1271,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1342,7 +1310,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1382,7 +1349,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1422,8 +1388,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1462,8 +1427,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1502,7 +1466,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1542,8 +1505,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1582,7 +1544,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1622,7 +1583,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1662,8 +1622,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1702,8 +1661,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1742,8 +1700,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1782,7 +1739,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1822,8 +1778,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -1862,7 +1817,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1902,7 +1856,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1942,7 +1895,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -1982,8 +1934,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2022,7 +1973,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2062,7 +2012,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2102,7 +2051,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2142,7 +2090,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2182,7 +2129,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2222,7 +2168,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2262,8 +2207,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2302,7 +2246,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2342,7 +2285,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2382,7 +2324,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2422,7 +2363,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2462,7 +2402,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2502,7 +2441,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2542,8 +2480,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2582,8 +2519,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2622,7 +2558,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2662,8 +2597,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2702,8 +2636,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2742,7 +2675,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2782,7 +2714,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2822,7 +2753,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2862,8 +2792,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2902,8 +2831,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -2942,7 +2870,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -2982,8 +2909,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3022,8 +2948,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3062,7 +2987,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3102,8 +3026,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3142,8 +3065,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3182,7 +3104,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3222,8 +3143,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3262,7 +3182,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3302,7 +3221,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3342,7 +3260,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3382,7 +3299,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3422,8 +3338,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3462,7 +3377,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3502,7 +3416,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3542,7 +3455,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3582,7 +3494,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3622,7 +3533,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3662,8 +3572,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3702,7 +3611,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3742,7 +3650,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3782,7 +3689,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3822,7 +3728,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3862,8 +3767,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -3902,7 +3806,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3942,7 +3845,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -3982,8 +3884,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4022,7 +3923,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4062,7 +3962,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4102,7 +4001,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4142,8 +4040,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4182,8 +4079,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4222,8 +4118,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4262,8 +4157,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4302,7 +4196,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4342,7 +4235,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4382,7 +4274,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4422,8 +4313,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4462,7 +4352,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4502,8 +4391,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4542,7 +4430,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4582,8 +4469,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4622,8 +4508,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4662,7 +4547,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4702,7 +4586,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4742,8 +4625,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4782,8 +4664,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4822,7 +4703,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -4862,8 +4742,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4902,8 +4781,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4942,8 +4820,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -4982,8 +4859,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5022,8 +4898,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5062,7 +4937,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5102,7 +4976,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5142,8 +5015,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5182,7 +5054,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5222,8 +5093,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5262,7 +5132,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5302,8 +5171,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5342,7 +5210,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5382,8 +5249,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5422,7 +5288,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5462,8 +5327,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5502,8 +5366,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5542,8 +5405,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5582,7 +5444,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5622,7 +5483,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5662,8 +5522,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5702,8 +5561,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5742,7 +5600,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5782,8 +5639,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5822,8 +5678,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -5862,7 +5717,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5902,7 +5756,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5942,7 +5795,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -5982,7 +5834,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -6022,8 +5873,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6062,8 +5912,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6102,7 +5951,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -6142,8 +5990,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6182,8 +6029,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6222,7 +6068,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -6262,8 +6107,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6302,7 +6146,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -6342,7 +6185,6 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "size_normal",
             "abnormal_cells"
           ],
           "scores": {},
@@ -6382,8 +6224,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6422,8 +6263,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
@@ -6462,8 +6302,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "normal"
           ],
           "scores": {},
           "metrics": {
