@@ -3,7 +3,7 @@
     "name": "FR1",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T04:54:01.037160+00:00",
+    "updated_at": "2026-12-06T04:54:52.633435+00:00",
     "total_cells": 327
   },
   "fields": [
@@ -5862,8 +5862,8 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal",
-            "size_normal"
+            "size_normal",
+            "abnormal_cells"
           ],
           "scores": {},
           "metrics": {
@@ -6592,9 +6592,9 @@
       ]
     },
     {
-      "name": "Field 3",
+      "name": "Field 2",
       "filename": "6073594188097328179.jpg",
-      "bundled_image": "Field_3.jpg",
+      "bundled_image": "Field_2.jpg",
       "width": 1280,
       "height": 1280,
       "grid_rows": 4,
