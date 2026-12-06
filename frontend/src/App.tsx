@@ -317,44 +317,13 @@ export default function App() {
   const scheduleAutoVaultSave = (rep?: Replicate | null) => {
     const target = rep || activeReplicate;
     if (!target) return;
+    // Manual-save mode: highlight the Save button (unsaved) instead of auto-syncing on every click!
     setSaveStatus("unsaved");
-    if (autoVaultTimerRef.current !== null) {
-      window.clearTimeout(autoVaultTimerRef.current);
-    }
-    const repId = target.id;
-    const repName = target.name;
-    autoVaultTimerRef.current = window.setTimeout(async () => {
-      autoVaultTimerRef.current = null;
-      if (cloudSyncEnabled) {
-        // Fast cloud auto-save (~0.4s) without blocking on a 20MB zip download every click
-        setSaveStatus("saving");
-        try {
-          const saved = await api.saveReplicatePersistent(repId);
-          if (saved.server_boot_id) serverBootIdRef.current = saved.server_boot_id;
-          setSaveStatus(saved.cloud_synced ? "saved" : "unsaved");
-          if (saved.cloud_synced) {
-            setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-          }
-          // Silently refresh Browser Vault zip in the background at most every 30s
-          if (Date.now() - lastVaultAtRef.current > 30000) {
-            void snapshotReplicateToVault(repId, repName, saved.updated_at, true);
-          }
-        } catch {
-          setSaveStatus("unsaved");
-        }
-      } else {
-        setSaveStatus("saving");
-        const ok = await snapshotReplicateToVault(repId, repName);
-        if (!ok) {
-          setSaveStatus("unsaved");
-        }
-      }
-    }, 1800);
   };
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (savingPersistent || saveStatus === "saving") {
+      if (savingPersistent || saveStatus === "saving" || saveStatus === "unsaved") {
         e.preventDefault();
         e.returnValue = "";
       }

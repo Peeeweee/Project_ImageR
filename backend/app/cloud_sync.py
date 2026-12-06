@@ -432,30 +432,8 @@ def cancel_background_sync(rep_id: int) -> None:
 
 
 def schedule_background_sync(rep_id: int, delay_sec: float = 3.5) -> None:
-    """Debounced background auto-save to saved_datasets/ + GitHub `data-sync`."""
-    def _run():
-        with _sync_lock:
-            _sync_timers.pop(rep_id, None)
-        try:
-            from . import database as db
-
-            rep = db.get_replicate(rep_id)
-            if not rep:
-                return
-            fields = db.list_fields(rep_id)
-            cells_by_field = {f["id"]: db.list_cells(f["id"]) for f in fields}
-            build_replicate_seed_and_save_local(rep, fields, cells_by_field)
-        except Exception:
-            pass
-
-    with _sync_lock:
-        prev = _sync_timers.pop(rep_id, None)
-        if prev:
-            prev.cancel()
-        timer = threading.Timer(delay_sec, _run)
-        timer.daemon = True
-        _sync_timers[rep_id] = timer
-        timer.start()
+    """Manual-save mode: edits stay in SQLite immediately; GitHub cloud sync runs only when user clicks Save."""
+    return None
 
 
 def pull_cloud_datasets_to_local() -> int:
