@@ -146,7 +146,7 @@ export default function App() {
   const [cropMode, setCropMode] = useState<CropMode>("none");
   const [cropRect, setCropRect] = useState<CropRect>({ x: 0.15, y: 0.15, width: 0.7, height: 0.7 });
   const [tool, setTool] = useState<CanvasTool>("select");
-  const [addMarkerLabels, setAddMarkerLabels] = useState<string[]>(["normal", "size_normal"]);
+  const [addMarkerLabels, setAddMarkerLabels] = useState<string[]>(["normal"]);
   const [useCellpose, setUseCellpose] = useState(true);
   const [useBrowserGpu, setUseBrowserGpu] = useState(false);
   const [browserGpuLabel, setBrowserGpuLabel] = useState("Checking...");
