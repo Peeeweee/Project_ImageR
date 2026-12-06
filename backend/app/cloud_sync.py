@@ -11,6 +11,7 @@ Persistent Replicate Storage (Local saved_datasets/ + GitHub `data-sync` branch)
 """
 import base64
 import gc
+import hashlib
 import json
 import os
 import re
@@ -286,10 +287,17 @@ def build_replicate_seed_and_save_local(
         src_path = Path(f["file_path"])
         ext = src_path.suffix or ".jpg"
         base = _safe_slug(f["name"] or f"Field_{idx}")
-        bundled_name = f"{base}{ext}"
+        # Include short content hash in bundled filename so renaming fields NEVER collides with old images!
+        content_hash = ""
+        if src_path.exists():
+            try:
+                content_hash = "_" + hashlib.sha1(src_path.read_bytes()).hexdigest()[:8]
+            except Exception:
+                content_hash = ""
+        bundled_name = f"{base}{content_hash}{ext}"
         n = 2
         while bundled_name.lower() in used_names:
-            bundled_name = f"{base}_{n}{ext}"
+            bundled_name = f"{base}{content_hash}_{n}{ext}"
             n += 1
         used_names.add(bundled_name.lower())
 
