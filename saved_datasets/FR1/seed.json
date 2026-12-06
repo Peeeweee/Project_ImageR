@@ -3,7 +3,7 @@
     "name": "FR1",
     "grid_rows": 4,
     "grid_cols": 4,
-    "updated_at": "2026-12-06T04:56:21.828374+00:00",
+    "updated_at": "2026-12-06T04:56:28.427107+00:00",
     "total_cells": 327
   },
   "fields": [
@@ -6763,7 +6763,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal"
+            "abnormal_cells"
           ],
           "scores": {},
           "metrics": {
@@ -6841,7 +6841,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal"
+            "abnormal_cells"
           ],
           "scores": {},
           "metrics": {
@@ -6919,7 +6919,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal"
+            "abnormal_cells"
           ],
           "scores": {},
           "metrics": {
@@ -7036,7 +7036,7 @@
           "area_px": 254.46879,
           "equiv_diameter_px": 18.0,
           "labels": [
-            "normal"
+            "abnormal_cells"
           ],
           "scores": {},
           "metrics": {
