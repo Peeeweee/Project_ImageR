@@ -1,0 +1,32 @@
+{
+  "models": [
+    "convnext_tiny",
+    "tf_efficientnet_b2.ns_jft_in1k",
+    "mobilenetv3_large_100"
+  ],
+  "weights": [
+    0.45,
+    0.35,
+    0.2
+  ],
+  "baseline_f1": 0.6252,
+  "convnext_f1": 0.7047,
+  "effnet_f1": 0.6562,
+  "ensemble_macro_f1": 0.7053,
+  "ensemble_per_class_f1": {
+    "target_cell": 0.748,
+    "teardrop_cell": 0.583,
+    "pencil_shape": 0.766,
+    "broken": 0.731,
+    "spikey": 0.805,
+    "damaged": 0.599
+  },
+  "val_thresholds": {
+    "target_cell": 0.52,
+    "teardrop_cell": 0.52,
+    "pencil_shape": 0.48,
+    "broken": 0.6,
+    "spikey": 0.64,
+    "damaged": 0.6
+  }
+}
