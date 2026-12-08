@@ -64,8 +64,11 @@ export const SummaryTable: React.FC<Props> = ({
   return (
     <div className="h-full w-full hero-surface rounded-2xl overflow-hidden flex flex-col">
       <div className="flex-1 overflow-auto">
-        <table className="w-full border-collapse text-xs text-center">
-          <thead className="sticky top-0 z-10">
+        <table className="w-full border-separate border-spacing-0 text-xs text-center">
+          <thead
+            className="sticky top-0 z-20"
+            style={{ backgroundColor: "var(--table-head-bg)" }}
+          >
             <tr>
               <th
                 colSpan={1 + ordered.length + 1}
@@ -98,7 +101,10 @@ export const SummaryTable: React.FC<Props> = ({
                     rowSpan={hasGroupedCols ? 2 : 1}
                     onClick={() => onToggleFilter?.(c.id)}
                     style={{
-                      backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
+                      backgroundColor: "var(--table-head-bg)",
+                      backgroundImage: isActive
+                        ? "linear-gradient(var(--table-row-active), var(--table-row-active))"
+                        : undefined,
                       borderColor: "var(--table-border)",
                     }}
                     className={`pi-text px-2 py-1 border transition ${
@@ -159,7 +165,10 @@ export const SummaryTable: React.FC<Props> = ({
                       key={c.id}
                       onClick={() => onToggleFilter?.(c.id)}
                       style={{
-                        backgroundColor: isActive ? "var(--table-row-active)" : "var(--table-head-bg)",
+                        backgroundColor: "var(--table-head-bg)",
+                        backgroundImage: isActive
+                          ? "linear-gradient(var(--table-row-active), var(--table-row-active))"
+                          : undefined,
                         borderColor: "var(--table-border)",
                       }}
                       className={`pi-text-sub font-medium px-2 py-1 border transition ${
